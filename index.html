@@ -1,649 +1,376 @@
 <!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="theme-color" content="#16213a" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
-  <title>Париж — карта от 11 Rue Chevert</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <style>
-    :root {
-      --ink: #16213a; --ink2: #22305a; --paper: #f6f1e4;
-      --red: #d7263d; --grn: #0e9f6e; --amb: #d98a00; --blu: #2563eb;
-      --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px);
-    }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      margin: 0; height: 100%; overflow: hidden; background: #0f1a33;
-      font: 500 14px/1.35 'Avenir Next', 'Trebuchet MS', system-ui, sans-serif;
-      color: var(--paper); overscroll-behavior: none; touch-action: manipulation;
-    }
-    button, select, input { font: inherit; color: inherit; }
-    #map { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; background: #0f1a33; }
-    .panel {
-      background: rgba(22, 33, 58, 0.95); border: 1px solid #33437a;
-      border-radius: 16px; backdrop-filter: blur(8px);
-    }
-    #hud { position: fixed; top: calc(var(--st) + 8px); left: 8px; right: 8px; max-width: 460px; margin: auto; z-index: 500; pointer-events: none; }
-    #hud > * { pointer-events: auto; }
-    #hud .top { display: flex; gap: 8px; align-items: center; padding: 9px 11px; }
-    #hud .tx { min-width: 0; flex: 1; }
-    #hud b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #hud small { opacity: 0.78; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .btn { border: 0; border-radius: 11px; padding: 8px 12px; min-height: 42px; background: var(--red); color: #fff; font-weight: 800; cursor: pointer; }
-    .pills { display: flex; gap: 6px; margin-top: 6px; overflow-x: auto; scrollbar-width: none; }
-    .pill { border: 0; border-radius: 99px; padding: 6px 12px; min-height: 36px; font-weight: 700; background: var(--ink2); color: #fff; white-space: nowrap; flex: none; cursor: pointer; }
-    .pill.off { opacity: 0.45; }
-    #ctl { position: fixed; right: 8px; bottom: calc(46dvh + 12px); z-index: 500; display: flex; flex-direction: column; gap: 7px; transition: bottom 0.25s; }
-    #ctl button { width: 46px; height: 46px; border-radius: 13px; border: 1px solid #33437a; background: rgba(22, 33, 58, 0.95); font-size: 19px; font-weight: 800; color: #fff; cursor: pointer; }
-    #sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 600; max-width: 480px; margin: auto; height: 46dvh; border-radius: 20px 20px 0 0; display: flex; flex-direction: column; transition: height 0.25s; padding-bottom: var(--sb); }
-    #sheet.expanded { height: 78dvh; }
-    #sheet .grip { padding: 12px 9px 8px; display: flex; justify-content: center; cursor: pointer; }
-    #sheet .grip i { width: 40px; height: 5px; border-radius: 9px; background: #5b6ba3; }
-    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 0 12px 8px; padding: 3px; background: #0f1a33; border-radius: 11px; }
-    .tabs button { border: 0; background: none; padding: 7px; min-height: 40px; border-radius: 9px; font-weight: 700; opacity: 0.7; cursor: pointer; }
-    .tabs .on { background: var(--ink2); opacity: 1; }
-    .body { flex: 1; overflow-y: auto; padding: 0 12px 12px; }
-    .body > div { display: grid; gap: 8px; }
-    .hide { display: none !important; }
-    .status-bar {
-      background: #122042; border: 1px solid #4860a8; border-radius: 12px;
-      padding: 9px 11px; display: flex; flex-direction: column; gap: 8px;
-    }
-    .status-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .status-row small { opacity: 0.88; font-size: 12px; line-height: 1.3; }
-    .sync-btn {
-      border: 0; border-radius: 9px; padding: 7px 11px; min-height: 36px;
-      background: var(--blu); color: #fff; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap;
-    }
-    .sync-btn:disabled { opacity: 0.6; cursor: wait; }
-    .filter-row { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; }
-    .fbtn { border: 1px solid #33437a; background: #1b2850; border-radius: 99px; padding: 5px 10px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-    .fbtn.on { background: var(--blu); border-color: #a9c0ff; }
-    .sources-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
-    .src-link {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      text-decoration: none; background: #1b2850; border: 1px solid #33437a;
-      border-radius: 10px; padding: 8px 9px; font-size: 11px; font-weight: 700;
-    }
-    .src-dot { width: 8px; height: 8px; border-radius: 99px; background: #64748b; flex: none; }
-    .src-dot.ok { background: var(--grn); }
-    .src-dot.err { background: var(--red); }
-    .card { border: 1px solid #33437a; border-radius: 13px; padding: 10px; background: #1b2850; display: flex; gap: 8px; justify-content: space-between; align-items: flex-start; cursor: pointer; }
-    .card.active { border-color: #a9c0ff; box-shadow: 0 0 0 1px #a9c0ff; }
-    .card h4 { margin: 0 0 2px; font-size: 13px; }
-    .card p { margin: 0; opacity: 0.82; font-size: 12px; }
-    .card small { display: block; margin-top: 4px; opacity: 0.7; font-size: 11px; }
-    .tag { flex: none; padding: 4px 10px; border-radius: 9px; background: #22305a; color: #fff; font-weight: 700; font-size: 12px; white-space: nowrap; }
-    .st { padding: 2px 9px; border-radius: 99px; font-size: 11px; font-weight: 800; color: #fff; white-space: nowrap; }
-    .sel, .inp { width: 100%; margin: 0 0 6px; padding: 9px 10px; min-height: 42px; font-size: 15px; border-radius: 11px; border: 1px solid #5b6ba3; background: #0f1a33; color: var(--paper); }
-    .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 6px; }
-    .modes button { border: 1px solid #33437a; background: #1b2850; border-radius: 13px; padding: 7px 4px; min-height: 64px; display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: pointer; }
-    .modes button.on { background: var(--blu); border-color: #a9c0ff; }
-    .modes b { font-size: 14px; }
-    .modes small { opacity: 0.88; font-size: 11px; }
-    .modes span { font-size: 11px; font-weight: 700; color: #fde68a; }
-    .fare-box { background: #122042; border: 1px solid #4860a8; border-radius: 12px; padding: 9px 11px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .fare-box b { font-size: 15px; color: #fde68a; }
-    .steps { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 7px; }
-    .steps li { background: #1b2850; border: 1px solid #33437a; border-radius: 12px; padding: 9px 11px; line-height: 1.42; font-size: 13px; }
-    .line-badge { display: inline-block; padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 800; color: #0f1a33; background: #fde68a; margin-right: 4px; }
-    .gmaps-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; background: var(--red); color: #fff; font-weight: 800; border-radius: 12px; padding: 10px 14px; min-height: 42px; margin-top: 4px; }
-    .leaflet-popup-content-wrapper { background: var(--ink); color: var(--paper); border: 1px solid #5b6ba3; border-radius: 12px; }
-    .leaflet-popup-tip { background: var(--ink); }
-    .hotel-pin { background: var(--red); color: #fff; border: 2px solid #fff; border-radius: 999px; padding: 3px 8px; font-size: 11px; font-weight: 800; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,0.45); }
-    .poi-pin { width: 26px; height: 26px; border-radius: 999px; background: var(--ink); color: #fff; border: 2px solid #f6f1e4; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; box-shadow: 0 2px 6px rgba(0,0,0,0.4); }
-    .poi-pin.active { background: var(--blu); transform: scale(1.12); }
-  </style>
-</head>
-<body>
-  <div id="map"></div>
-  <div id="hud" class="panel">
-    <div class="top">
-      <div class="tx">
-        <b>11 Rue Chevert · Hotel Muguet</b>
-        <small id="hudMeta">7-й округ · Париж · 14 точек</small>
-      </div>
-      <button class="btn" id="openSheet" type="button">Маршруты</button>
-    </div>
-    <div class="pills">
-      <button class="pill" data-layer="routes">Маршрут</button>
-      <button class="pill" data-layer="pois">Места</button>
-      <button class="pill" data-layer="metro">Метро</button>
-      <button class="pill" data-layer="closures">Перекрытия</button>
-    </div>
-  </div>
-  <div id="ctl">
-    <button id="zIn" type="button">+</button>
-    <button id="zOut" type="button">−</button>
-    <button id="zReset" type="button">⌂</button>
-    <button id="zHotel" type="button">H</button>
-    <button id="zLayer" type="button">🗺</button>
-  </div>
-  <div id="sheet" class="panel">
-    <div class="grip" id="grip"><i></i></div>
-    <div class="tabs">
-      <button class="on" data-tab="routes">Маршруты</button>
-      <button data-tab="places">Места</button>
-      <button data-tab="alerts">Статусы</button>
-    </div>
-    <div class="body">
-      <div id="tab-routes">
-        <input class="inp" id="originInput" type="text" value="11 Rue Chevert, 75007 Paris" />
-        <select class="sel" id="destSelect"></select>
-        <div class="modes">
-          <button class="on" data-mode="walk"><b>Пешком</b><small id="t-walk">—</small><span>0 €</span></button>
-          <button data-mode="metro"><b>Метро</b><small id="t-metro">—</small><span>~2.5 €</span></button>
-          <button data-mode="taxi"><b>Такси</b><small id="t-taxi">—</small><span id="m-fare-taxi">~€</span></button>
-        </div>
-        <div class="fare-box" id="fareBox">
-          <div><small style="opacity:.8">Оценка поездки</small><div id="fareNote">Выберите режим</div></div>
-          <b id="fareValue">—</b>
-        </div>
-        <ul class="steps" id="steps"></ul>
-        <a class="gmaps-btn" id="gmapsLink" href="#" target="_blank" rel="noopener noreferrer">Открыть в Google Maps</a>
-      </div>
-      <div id="tab-places" class="hide"></div>
-      <div id="tab-alerts" class="hide">
-        <div class="status-bar">
-          <div class="status-row">
-            <small id="statusSyncMeta">Нажмите «Обновить статус» для проверки лент</small>
-            <button class="sync-btn" id="syncStatusesBtn" type="button">Обновить статус</button>
-          </div>
-          <div class="filter-row" id="alertFilters">
-            <button class="fbtn on" data-kind="all">Все</button>
-            <button class="fbtn" data-kind="protest">Протесты</button>
-            <button class="fbtn" data-kind="road">Улицы</button>
-            <button class="fbtn" data-kind="metro">Метро</button>
-          </div>
-          <div class="sources-grid" id="sourcesGrid"></div>
-        </div>
-        <div id="alertsList" style="display:grid;gap:8px;"></div>
-      </div>
-    </div>
-  </div>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script>
-    const PARIS_DATA = {
-      origin: { name: "Hotel Muguet · 11 Rue Chevert", lat: 48.85485, lng: 2.30795 },
-      center: { lat: 48.8566, lng: 2.3522 },
-      zoom: 13,
-      landmarks: [
-        { id: 1, name: "Эйфелева башня", name_en: "Eiffel Tower", lat: 48.858370, lng: 2.294481, arr: "7e", walk: "18 мин", metro: "15 мин", taxi: "10 мин", taxiMinEur: 11, taxiMaxEur: 16, desc: "Главный символ Парижа на Марсовом поле." },
-        { id: 2, name: "Лувр", name_en: "Louvre Museum", lat: 48.860611, lng: 2.337644, arr: "1er", walk: "32 мин", metro: "22 мин", taxi: "15 мин", taxiMinEur: 15, taxiMaxEur: 22, desc: "Крупнейший художественный музей мира." },
-        { id: 3, name: "Собор Парижской Богоматери", name_en: "Notre-Dame de Paris", lat: 48.852968, lng: 2.349902, arr: "4e", walk: "42 мин", metro: "28 мин", taxi: "18 мин", taxiMinEur: 17, taxiMaxEur: 25, desc: "Готический собор на острове Сите." },
-        { id: 4, name: "Триумфальная арка", name_en: "Arc de Triomphe", lat: 48.873792, lng: 2.295028, arr: "8e", walk: "38 мин", metro: "20 мин", taxi: "14 мин", taxiMinEur: 16, taxiMaxEur: 24, desc: "Монумент на площади Шарля де Голля." },
-        { id: 5, name: "Базилика Сакре-Кёр", name_en: "Sacré-Cœur", lat: 48.886705, lng: 2.343104, arr: "18e", walk: "65 мин", metro: "35 мин", taxi: "28 мин", taxiMinEur: 24, taxiMaxEur: 35, desc: "Храм на вершине холма Монмартр." },
-        { id: 6, name: "Музей Орсе", name_en: "Musée d'Orsay", lat: 48.859961, lng: 2.326561, arr: "7e", walk: "24 мин", metro: "18 мин", taxi: "12 мин", taxiMinEur: 12, taxiMaxEur: 18, desc: "Музей изобразительных искусств у Сены." },
-        { id: 7, name: "Центр Помпиду", name_en: "Centre Pompidou", lat: 48.860642, lng: 2.352245, arr: "4e", walk: "48 мин", metro: "30 мин", taxi: "20 мин", taxiMinEur: 18, taxiMaxEur: 26, desc: "Культурный центр и музей современного искусства." },
-        { id: 8, name: "Пантеон", name_en: "Panthéon", lat: 48.846222, lng: 2.346414, arr: "5e", walk: "36 мин", metro: "26 мин", taxi: "17 мин", taxiMinEur: 16, taxiMaxEur: 23, desc: "Памятник в Латинском квартале." },
-        { id: 9, name: "Сент-Шапель", name_en: "Sainte-Chapelle", lat: 48.855420, lng: 2.344987, arr: "1er", walk: "38 мин", metro: "25 мин", taxi: "17 мин", taxiMinEur: 16, taxiMaxEur: 24, desc: "Готическая часовня с витражами XIII века." },
-        { id: 10, name: "Люксембургский сад", name_en: "Jardin du Luxembourg", lat: 48.846611, lng: 2.337160, arr: "6e", walk: "30 мин", metro: "24 мин", taxi: "15 мин", taxiMinEur: 14, taxiMaxEur: 21, desc: "Дворцово-парковый ансамбль." },
-        { id: 11, name: "Опера Гарнье", name_en: "Palais Garnier", lat: 48.871969, lng: 2.331601, arr: "9e", walk: "35 мин", metro: "20 мин", taxi: "14 мин", taxiMinEur: 15, taxiMaxEur: 22, desc: "Оперный театр в стиле бозар." },
-        { id: 12, name: "Дом Инвалидов", name_en: "Les Invalides", lat: 48.856544, lng: 2.312714, arr: "7e", walk: "8 мин", metro: "8 мин", taxi: "5 мин", taxiMinEur: 8, taxiMaxEur: 12, desc: "Комплекс с музеем армии и гробницей Наполеона." },
-        { id: 13, name: "Диснейленд Париж", name_en: "Disneyland Paris · Marne-la-Vallée", lat: 48.867353, lng: 2.783596, arr: "RER A", walk: "—", metro: "55 мин", taxi: "48 мин", taxiMinEur: 75, taxiMaxEur: 105, desc: "Курорт и парки развлечений в Марн-ля-Валле (восток от Парижа)." },
-        { id: 14, name: "Аэропорт Бове (BVA)", name_en: "Paris Beauvais–Tillé Airport", lat: 49.454444, lng: 2.112778, arr: "BVA · Автобус", walk: "—", metro: "95 мин", taxi: "85 мин", taxiMinEur: 135, taxiMaxEur: 185, desc: "Аэропорт Париж — Бове (трансфер от Porte Maillot / авто)." }
-      ],
-      fallbackClosures: [
-        {
-          title: "Зона у набережных Сены", kind: "road", status: "Ограничения", color: "#d98a00",
-          coords: [[48.8618,2.304],[48.8612,2.328],[48.8575,2.346],[48.8548,2.344],[48.8582,2.324],[48.8590,2.303]],
-          note: "Базовая зона контроля (если живые ленты недоступны).", source: "Локальный резерв"
-        },
-        {
-          title: "Площадь Республики / митинги", kind: "protest", status: "Мониторинг", color: "#7c3aed",
-          coords: [[48.8695,2.360],[48.8695,2.367],[48.8655,2.367],[48.8655,2.360]],
-          note: "Узел частых шествий (если живые ленты недоступны).", source: "Локальный резерв"
-        }
-      ]
-    };
+<html lang="ru"><head><meta charset="UTF-8">
+<meta name="theme-color" content="#16213a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Париж — карта от 11 Rue Chevert</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+:root{--ink:#16213a;--ink2:#22305a;--paper:#f6f1e4;--red:#d7263d;--grn:#0e9f6e;--amb:#d98a00;--blu:#2563eb;--vio:#7c3aed;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0f1a33;font:500 13px/1.35 'Avenir Next','Trebuchet MS',system-ui,sans-serif;color:var(--paper);overscroll-behavior:none}
+button,select,input{font:inherit;color:inherit}
 
-    const SOURCES = [
-      { id: "prefpolice", label: "Préfecture Police", url: "https://www.prefecturedepolice.interieur.gouv.fr/actualites", rss: "https://www.prefecturedepolice.interieur.gouv.fr/rss.xml", kind: "protest" },
-      { id: "sytadin", label: "Sytadin (трафик)", url: "https://www.sytadin.fr/", rss: "https://www.sytadin.fr/rss/infos_trafic.xml", kind: "road" },
-      { id: "ratp", label: "RATP / IDF Mobilités", url: "https://www.ratp.fr/infos-trafic", rss: "https://prim.iledefrance-mobilites.fr/", kind: "metro" },
-      { id: "franceinfo", label: "franceinfo Paris", url: "https://www.francetvinfo.fr/france/ile-de-france/", rss: "https://www.francetvinfo.fr/france/ile-de-france.rss", kind: "protest" }
-    ];
+.rt{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+@keyframes fl{to{stroke-dashoffset:-30}}.fl{animation:fl 1.2s linear infinite}
+@media(prefers-reduced-motion:reduce){.fl{animation:none}}
+.mk{cursor:pointer}.lb{font-size:11px;font-weight:800;fill:#16213a;stroke:#fffbee;stroke-width:3.5px;paint-order:stroke;text-anchor:middle}
 
-    const CORS_PROXIES = [
-      (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
-      (u) => `https://corsproxy.io/?${encodeURIComponent(u)}`
-    ];
+.panel{background:rgba(22,33,58,.95);border:1px solid #33437a;border-radius:16px;backdrop-filter:blur(8px)}
+#hud{position:fixed;top:calc(var(--st) + 8px);left:8px;right:8px;max-width:440px;margin:auto;z-index:5;pointer-events:none}
+#hud>*{pointer-events:auto}
+#hud .top{display:flex;gap:8px;align-items:center;padding:9px 11px}
+#hud .tx{min-width:0;flex:1}#hud b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud small{opacity:.78;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn{border:0;border-radius:11px;padding:8px 12px;background:var(--red);color:#fff;font-weight:800}
+.pills{display:flex;gap:6px;margin-top:6px;overflow-x:auto;scrollbar-width:none}
+.pill{border:0;border-radius:99px;padding:6px 12px;font-weight:700;background:var(--ink2);color:#fff;white-space:nowrap;flex:none}
+.pill.off{opacity:.45}
+#ctl{position:fixed;right:8px;top:50%;transform:translateY(-62%);z-index:5;display:flex;flex-direction:column;gap:7px}
+#ctl button{width:44px;height:44px;border-radius:13px;border:1px solid #33437a;background:rgba(22,33,58,.95);font-size:19px;font-weight:800;color:#fff}
+#ctl button.on{background:var(--blu)}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:6;max-width:460px;margin:auto;height:42vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;transition:height .25s,transform .25s;padding-bottom:var(--sb)}
+#sheet .grip{padding:9px;display:flex;justify-content:center;cursor:pointer}#sheet .grip i{width:40px;height:5px;border-radius:9px;background:#5b6ba3}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 12px 8px;padding:3px;background:#0f1a33;border-radius:11px}
+.tabs button{border:0;background:none;padding:7px;border-radius:9px;font-weight:700;opacity:.7}.tabs .on{background:var(--ink2);opacity:1}
+.body{flex:1;overflow-y:auto;padding:0 12px 12px}.body>div{display:grid;gap:8px}.hide{display:none!important}
+.card{border:1px solid #33437a;border-radius:13px;padding:10px;background:#1b2850;display:flex;gap:8px;justify-content:space-between;align-items:center}
+.card h4{margin:0 0 2px;font-size:13px}.card p{margin:0;opacity:.8;font-size:12px}
+.tag{flex:none;padding:3px 9px;border-radius:9px;background:#0f1a33;font-weight:800;font-size:12px;white-space:nowrap}
+.st{padding:2px 9px;border-radius:99px;font-size:11px;font-weight:800;color:#fff}
+.sel{width:100%;margin:6px 0;padding:9px;border-radius:11px;border:1px solid #5b6ba3;background:#0f1a33}
+#modal{position:fixed;inset:0;z-index:20;background:rgba(5,9,22,.7);display:none;align-items:flex-end;justify-content:center}
+#modal.on{display:flex}#modal .in{width:100%;max-width:460px;max-height:86vh;overflow:auto;background:var(--ink);border-radius:20px 20px 0 0;padding:14px 14px calc(14px + var(--sb))}
+#modal .row{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #2a3868}
+#modal select,#modal input{padding:6px;border-radius:9px;border:1px solid #5b6ba3;background:#0f1a33}#modal input{width:100%;margin-bottom:8px}
+#toast{position:fixed;left:50%;top:calc(var(--st) + 112px);transform:translateX(-50%);z-index:9;padding:8px 14px;border-radius:12px;background:var(--ink);border:1px solid #5b6ba3;display:none;max-width:90%}
+html,body{font-size:14px;-webkit-text-size-adjust:100%;touch-action:manipulation}
+#ctl{top:auto;transform:none;flex-direction:column;flex-wrap:wrap-reverse;align-content:flex-end;bottom:calc(46dvh + 12px)}
+#ctl button{width:46px;height:46px}#sheet{height:46vh;height:46dvh}
+.grip{touch-action:none;padding:12px 9px 8px!important}.blk{display:block}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 12px 8px}
+.modes button{border:1px solid #33437a;background:#1b2850;border-radius:13px;padding:7px 4px;min-height:60px;display:flex;flex-direction:column;align-items:center;gap:1px}
+.modes button.on{background:#2563eb;border-color:#a9c0ff}.modes b{font-size:15px}.modes small{opacity:.85}.modes span{font-size:12px}
+.steps{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:8px}.steps li{line-height:1.4}
+.sel,#modal select,#modal input{font-size:16px;min-height:42px}.tabs button,.btn{min-height:42px}.pill{min-height:38px}
+.lb{font-size:12px}.warn{color:#ffb4bd;font-weight:700}
+@media(max-height:640px){#hud small{display:none}}
 
-    const ZONE_COORDS = [
-      { keys: ["république", "republique"], title: "Площадь Республики", coords: [[48.8695,2.360],[48.8695,2.367],[48.8655,2.367],[48.8655,2.360]] },
-      { keys: ["concorde"], title: "Площадь Согласия (Concorde)", coords: [[48.8675,2.318],[48.8675,2.325],[48.8635,2.325],[48.8635,2.318]] },
-      { keys: ["bastille"], title: "Площадь Бастилии", coords: [[48.855,2.366],[48.855,2.373],[48.851,2.373],[48.851,2.366]] },
-      { keys: ["invalides", "champs-élysées", "champs-elysees", "étoile", "etoile"], title: "Ось Этуаль — Инвалиды", coords: [[48.875,2.292],[48.875,2.300],[48.856,2.316],[48.855,2.309]] },
-      { keys: ["châtelet", "chatelet", "seine", "quai"], title: "Центр / набережные Сены", coords: [[48.8618,2.304],[48.8612,2.328],[48.8575,2.346],[48.8548,2.344],[48.8582,2.324],[48.8590,2.303]] }
-    ];
+#map{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;z-index:1;background:#0f1a33}
+.leaflet-container{font:inherit}
+.ic{position:relative;width:0;height:0}
+.ic .lb{position:absolute;left:0;transform:translateX(-50%);font-size:12px;font-weight:800;color:#16213a;text-shadow:-1.5px 0 #fffbee,1.5px 0 #fffbee,0 -1.5px #fffbee,0 1.5px #fffbee,0 0 4px #fffbee;white-space:nowrap;pointer-events:none}
+.pm,.mm,.hm,.sp{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;border-radius:50%;box-shadow:0 2px 5px rgba(0,0,0,.45);cursor:pointer}
+.pm{width:32px;height:32px;background:#fffbee;border:2.5px solid #16213a;font-size:16px}
+.pm.on{width:40px;height:40px;border-width:4px;font-size:19px}
+.pm i{position:absolute;right:-9px;top:-9px;min-width:17px;height:17px;border-radius:9px;border:1.5px solid #fffbee;color:#fff;font:900 9px/14px system-ui;text-align:center;font-style:normal}
+.mm{width:22px;height:22px;border:2.2px solid #fffbee;color:#fff;font:900 11px system-ui}
+.mm.good{background:#0e9f6e}.mm.bad{background:#d7263d}
+.mm i{position:absolute;right:-8px;top:-8px;width:12px;height:12px;border-radius:50%;background:#16213a;border:1.2px solid #fffbee;font:900 7.5px/10px system-ui;text-align:center;font-style:normal}
+.hm{width:30px;height:30px;background:#065f46;border:3px solid #fffbee;color:#fde047;font-size:16px}
+.sp{background:#fff;border:3.5px solid #2563eb;box-shadow:0 1px 3px rgba(0,0,0,.4);cursor:default}
+.lbd{position:absolute;left:8px;top:-26px;min-width:26px;padding:1px 6px;border-radius:9px;border:1.5px solid #16213a;color:#16213a;font:900 11px/16px system-ui;text-align:center;font-style:normal}
+.zl{position:absolute;left:0;top:0;transform:translate(-50%,-50%);padding:3px 9px;border-radius:9px;border:2px solid;text-align:center;white-space:nowrap;box-shadow:0 2px 5px rgba(0,0,0,.4);cursor:pointer;font-size:10px;font-weight:700;color:#16213a}
+.zl b{display:block;font-size:10.5px;font-weight:900}
+.zl.zc{background:#fff1f2;border-color:#d7263d}.zl.zc b{color:#991b1b}
+.zl.za{background:#fff8e6;border-color:#d98a00}.zl.za b{color:#8a5a00}
+.lm,.lh{display:none}
+#map[data-z=mid] .lm,#map[data-z=hi] .lm,#map[data-z=hi] .lh{display:block}
+.mover{background:none;border:0}
+#mvt{display:block;font-size:28px;line-height:34px;text-align:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.7));animation:bob .45s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-4px)}}
+.abar{display:flex;gap:6px;align-items:center;margin:0 12px 8px}
+.abar button{border:1px solid #33437a;background:#1b2850;border-radius:10px;min-width:42px;min-height:40px;font-weight:800}
+.abar button.on{background:var(--blu);border-color:#a9c0ff}
+#aprogw{flex:1;height:8px;border-radius:9px;background:#0f1a33;overflow:hidden}#aprog{height:100%;width:0;background:linear-gradient(90deg,#2563eb,#0e9f6e)}
+#showSheet{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 14px);z-index:7;display:none;border:1px solid #a9c0ff;background:var(--blu);color:#fff;font-weight:800;border-radius:99px;padding:11px 18px;min-height:44px}
+</style></head><body>
+<div id="map"></div>
 
-    const METRO_LINES = {
-      M8: { name: "M8", color: "#c585c0", stops: [
-        { id: "ecole_militaire", name: "École Militaire", lat: 48.8551, lng: 2.3054 },
-        { id: "tour_maubourg", name: "La Tour-Maubourg", lat: 48.8573, lng: 2.3121 },
-        { id: "invalides", name: "Invalides", lat: 48.8598, lng: 2.3136 },
-        { id: "concorde", name: "Concorde", lat: 48.8655, lng: 2.3212 },
-        { id: "madeleine", name: "Madeleine", lat: 48.8698, lng: 2.3245 },
-        { id: "opera", name: "Opéra", lat: 48.8709, lng: 2.3322 },
-        { id: "republique", name: "République", lat: 48.8675, lng: 2.3634 }
-      ]},
-      M1: { name: "M1", color: "#ffbe00", stops: [
-        { id: "etoile", name: "Charles de Gaulle–Étoile", lat: 48.8738, lng: 2.2950 },
-        { id: "concorde", name: "Concorde", lat: 48.8655, lng: 2.3212 },
-        { id: "palais_royal", name: "Palais Royal–Louvre", lat: 48.8628, lng: 2.3364 },
-        { id: "chatelet", name: "Châtelet", lat: 48.8584, lng: 2.3474 },
-        { id: "hotel_de_ville", name: "Hôtel de Ville", lat: 48.8575, lng: 2.3522 }
-      ]},
-      M4: { name: "M4", color: "#cf009e", stops: [
-        { id: "gare_du_nord", name: "Gare du Nord", lat: 48.8809, lng: 2.3553 },
-        { id: "chatelet", name: "Châtelet", lat: 48.8584, lng: 2.3474 },
-        { id: "cite", name: "Cité", lat: 48.8554, lng: 2.3471 },
-        { id: "saint_michel", name: "Saint-Michel", lat: 48.8533, lng: 2.3442 },
-        { id: "odeon", name: "Odéon", lat: 48.8523, lng: 2.3388 }
-      ]},
-      M12: { name: "M12", color: "#007852", stops: [
-        { id: "abbesses", name: "Abbesses", lat: 48.8845, lng: 2.3385 },
-        { id: "saint_lazare", name: "Saint-Lazare", lat: 48.8755, lng: 2.3255 },
-        { id: "madeleine", name: "Madeleine", lat: 48.8698, lng: 2.3245 },
-        { id: "concorde", name: "Concorde", lat: 48.8655, lng: 2.3212 },
-        { id: "solferino", name: "Solférino", lat: 48.8585, lng: 2.3233 },
-        { id: "rennes", name: "Rennes", lat: 48.8486, lng: 2.3282 }
-      ]}
-    };
+<header id="hud"><div class="panel top"><div class="tx"><b id="hl"></b><small>База: 11 Rue Chevert · закрыто станций: <b style="display:inline;color:#ff8a98" id="cm"></b> · <span id="zb"></span></small></div><button class="btn" onclick="openModal()">Статусы</button></div>
+<div class="pills"><button class="pill" id="p_metro" onclick="lay('metro')">Ⓜ Метро</button><button class="pill" id="p_zones" onclick="lay('zones')">⚠ Перекрытия</button><button class="pill" id="p_routes" onclick="lay('routes')">Маршруты</button><button class="pill" id="p_pois" onclick="lay('pois')">★ Места</button></div></header>
 
-    const map = L.map("map", { zoomControl: false }).setView([PARIS_DATA.center.lat, PARIS_DATA.center.lng], PARIS_DATA.zoom);
-    const tileProviders = [
-      { name: "Esri WorldStreetMap", url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", opts: { maxZoom: 19 } },
-      { name: "Carto Voyager", url: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", opts: { subdomains: "abcd", maxZoom: 20 } },
-      { name: "OSM France", url: "https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png", opts: { subdomains: "abc", maxZoom: 20 } }
-    ];
-    let providerIdx = 0, baseLayer = null, tileErrors = 0;
-    function mountTileLayer(idx) {
-      providerIdx = ((idx % tileProviders.length) + tileProviders.length) % tileProviders.length;
-      const p = tileProviders[providerIdx];
-      if (baseLayer) map.removeLayer(baseLayer);
-      tileErrors = 0;
-      baseLayer = L.tileLayer(p.url, p.opts).on("tileerror", () => {
-        if (++tileErrors >= 4 && providerIdx < tileProviders.length - 1) mountTileLayer(providerIdx + 1);
-      }).addTo(map);
-      document.getElementById("hudMeta").textContent = `7-й округ · Париж · ${PARIS_DATA.landmarks.length} точек · ${p.name}`;
-    }
-    mountTileLayer(0);
+<div id="ctl"><button onclick="zoomBy(1.4)">+</button><button onclick="zoomBy(.71)">−</button><button onclick="goHotel()" title="К отелю">★</button><button onclick="fitAll()" title="Вся карта">▣</button><button id="gpsb" onclick="gps()" title="Моё положение">◎</button><button onclick="mountTiles(tpi+1)" title="Сменить вид карты">🗺</button><button onclick="toggleSheet()" title="Карта на весь экран">⛶</button></div>
+<div id="toast"></div><button id="showSheet" onclick="toggleSheet()">▲ Панель маршрутов</button>
 
-    const layers = { routes: L.layerGroup().addTo(map), pois: L.layerGroup().addTo(map), metro: L.layerGroup().addTo(map), closures: L.layerGroup().addTo(map) };
-    const hotelMarker = L.marker([PARIS_DATA.origin.lat, PARIS_DATA.origin.lng], {
-      icon: L.divIcon({ className: "", html: '<div class="hotel-pin">Hotel Muguet</div>', iconSize: [96,26], iconAnchor: [48,13] })
-    }).addTo(map).bindPopup("<strong>11 Rue Chevert</strong><br>Hotel Muguet");
+<section id="sheet" class="panel"><div class="grip"><i></i></div>
+<div class="tabs"><button id="t_r" class="on" onclick="tab('r')">Маршруты</button><button id="t_m" onclick="tab('m')">Метро</button><button id="t_p" onclick="tab('p')">Места</button></div>
+<div id="modes" class="modes"></div>
+<div id="abar" class="abar"><button id="aPlay" onclick="aPlay()">⏸</button><button onclick="startAnim()" title="Повтор">↻</button><button id="aSpd" onclick="aSpd()" title="Скорость">1×</button><button id="aFol" onclick="setFollow(!follow)" title="Камера следует за маркером">🎥</button><div id="aprogw"><div id="aprog"></div></div><button onclick="toggleSheet()" title="Карта на весь экран">⛶</button></div>
+<div class="body">
+<div id="v_r"><div class="card blk"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>От 11 Rue Chevert до:</b><span id="pst" class="st"></span></div><select id="sel" class="sel" onchange="selectPOI(this.value,true)"></select><div class="abar" style="margin:0 0 6px"><button id="oH" class="on" onclick="setOrigin('hotel')" style="flex:1">🏨 От отеля</button><button id="oM" onclick="setOrigin('me')" style="flex:1">📍 От меня</button></div><p id="rem" style="margin:0;color:#7fe0b8;font-weight:800"></p></div><div class="card blk" id="mdet"></div></div>
+<div id="v_m" class="hide"></div><div id="v_p" class="hide"></div></div></section>
 
-    const METRO_STOPS = new Map(), METRO_ADJ = new Map();
-    function haversineKm(a, b) {
-      const R = 6371, dLat = (b.lat-a.lat)*Math.PI/180, dLng = (b.lng-a.lng)*Math.PI/180;
-      const h = Math.sin(dLat/2)**2 + Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2;
-      return 2*R*Math.atan2(Math.sqrt(h), Math.sqrt(1-h));
-    }
-    function addEdge(u, v, line, cost) {
-      if (!METRO_ADJ.has(u)) METRO_ADJ.set(u, []);
-      METRO_ADJ.get(u).push({ to: v, line, cost });
-    }
-    Object.entries(METRO_LINES).forEach(([code, lineObj]) => {
-      L.polyline(lineObj.stops.map(s => [s.lat, s.lng]), { color: lineObj.color, weight: 4, opacity: 0.85 }).addTo(layers.metro);
-      lineObj.stops.forEach((s, i) => {
-        if (!METRO_STOPS.has(s.id)) METRO_STOPS.set(s.id, { ...s, lines: new Set() });
-        METRO_STOPS.get(s.id).lines.add(code);
-        if (i > 0) {
-          const prev = lineObj.stops[i-1], c = Math.max(0.5, haversineKm(prev, s)*2.4);
-          addEdge(prev.id, s.id, code, c); addEdge(s.id, prev.id, code, c);
-        }
-      });
-    });
-    METRO_STOPS.forEach((s, id) => {
-      const list = Array.from(s.lines);
-      for (let i=0;i<list.length;i++) for (let j=0;j<list.length;j++) if (i!==j) addEdge(id, id, `${list[i]}→${list[j]}`, 4.0);
-      L.circleMarker([s.lat, s.lng], { radius: 6, color: "#fff", weight: 2, fillColor: "#2563eb", fillOpacity: 0.95 })
-        .bindPopup(`<strong>Метро:</strong> ${s.name} (${list.join(", ")})`).addTo(layers.metro);
-    });
+<div id="modal" onclick="if(event.target===this)closeModal()"><div class="in"><b style="font-size:15px">Статусы улиц и метро</b><p style="opacity:.75;margin:2px 0 10px">Маршруты и обходы пересчитываются сразу после сохранения.</p>
+<input id="mh"><div id="mz"></div><div id="mm"></div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="flex:1" onclick="saveModal()">Сохранить и пересчитать</button><button class="btn" style="background:#33437a" onclick="resetS()">Сбросить</button></div></div></div>
 
-    const sourceState = new Map();
-    let currentAlerts = [...PARIS_DATA.fallbackClosures];
-    let activeKind = "all";
-
-    function renderSourcesGrid() {
-      const grid = document.getElementById("sourcesGrid");
-      grid.innerHTML = "";
-      SOURCES.forEach(s => {
-        const st = sourceState.get(s.id) || "idle";
-        const a = document.createElement("a");
-        a.className = "src-link";
-        a.href = s.url;
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-        a.innerHTML = `<span>${s.label}</span><i class="src-dot ${st === "ok" ? "ok" : st === "err" ? "err" : ""}"></i>`;
-        grid.appendChild(a);
-      });
-    }
-
-    function renderClosuresOnMap(items) {
-      layers.closures.clearLayers();
-      items.forEach(c => {
-        if (Array.isArray(c.coords) && c.coords.length >= 3) {
-          L.polygon(c.coords, { color: c.color || "#d98a00", weight: 2, fillColor: c.color || "#d98a00", fillOpacity: 0.22 })
-            .bindPopup(`<strong>${c.title}</strong><br>${c.note}`).addTo(layers.closures);
-        }
-      });
-    }
-
-    function renderAlertsCards(items) {
-      const box = document.getElementById("alertsList");
-      box.innerHTML = "";
-      const filtered = activeKind === "all" ? items : items.filter(x => x.kind === activeKind);
-      if (!filtered.length) {
-        box.innerHTML = `<div class="card"><div><h4>Нет записей по фильтру</h4><p>Переключите фильтр или обновите статусы.</p></div></div>`;
-        return;
-      }
-      filtered.forEach(a => {
-        const card = document.createElement("div"); card.className = "card";
-        const linkHtml = a.link ? ` · <a href="${a.link}" target="_blank" rel="noopener noreferrer" style="color:#93c5fd">источник</a>` : "";
-        card.innerHTML = `<div><h4>${a.title}</h4><p>${a.note}</p><small>${a.source || "Источник"}${linkHtml}</small></div><span class="st" style="background:${a.color || '#d98a00'}">${a.status}</span>`;
-        box.appendChild(card);
-      });
-    }
-
-    function fetchWithTimeout(url, ms = 6500) {
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), ms);
-      return fetch(url, { signal: ctrl.signal, cache: "no-store" }).finally(() => clearTimeout(t));
-    }
-
-    async function fetchViaProxies(targetUrl) {
-      for (const makeProxy of CORS_PROXIES) {
-        try {
-          const res = await fetchWithTimeout(makeProxy(targetUrl), 6500);
-          if (!res.ok) continue;
-          const txt = await res.text();
-          if (txt && txt.length > 80) return txt;
-        } catch (_) {}
-      }
-      return null;
-    }
-
-    function parseXmlItems(xmlText, source) {
-      const items = [];
-      try {
-        const doc = new DOMParser().parseFromString(xmlText, "text/xml");
-        const nodes = Array.from(doc.querySelectorAll("item, entry")).slice(0, 12);
-        nodes.forEach(n => {
-          const title = (n.querySelector("title")?.textContent || "").trim();
-          const desc = (n.querySelector("description, summary")?.textContent || "").replace(/<[^>]+>/g, " ").trim();
-          const link = (n.querySelector("link")?.textContent || n.querySelector("link")?.getAttribute("href") || source.url).trim();
-          const hay = `${title} ${desc}`.toLowerCase();
-          const isProtest = /manifest|cortège|rassemblement|grève|blocage|police|préfecture/.test(hay);
-          const isMetro = /métro|metro|rer|tram|ratp|station|fermée|trafic/.test(hay);
-          const isRoad = /circulation|fermeture|déviation|bouchon|pont|quai|voie|sytadin/.test(hay);
-          if (!isProtest && !isMetro && !isRoad) return;
-
-          const kind = isMetro ? "metro" : isProtest ? "protest" : "road";
-          const status = kind === "protest" ? "Протест / полиция" : kind === "metro" ? "Метро / RER" : "Улицы";
-          const color = kind === "protest" ? "#d7263d" : kind === "metro" ? "#2563eb" : "#d98a00";
-          const zone = ZONE_COORDS.find(z => z.keys.some(k => hay.includes(k)));
-
-          items.push({
-            title: title || source.label,
-            kind,
-            status,
-            color,
-            note: desc.slice(0, 170) || "Опубликовано в ленте источника.",
-            source: source.label,
-            link,
-            coords: zone ? zone.coords : null
-          });
-        });
-      } catch (_) {}
-      return items;
-    }
-
-    async function runLiveMonitoring() {
-      const btn = document.getElementById("syncStatusesBtn");
-      const meta = document.getElementById("statusSyncMeta");
-      btn.disabled = true;
-      btn.textContent = "Проверка...";
-      meta.textContent = "Опрашиваем встроенные ленты (CORS-прокси)…";
-
-      let okCount = 0;
-      const collected = [];
-
-      await Promise.all(SOURCES.map(async (src) => {
-        sourceState.set(src.id, "idle");
-        const xml = await fetchViaProxies(src.rss);
-        if (xml) {
-          okCount++;
-          sourceState.set(src.id, "ok");
-          collected.push(...parseXmlItems(xml, src));
-        } else {
-          sourceState.set(src.id, "err");
-        }
-      }));
-
-      renderSourcesGrid();
-      const stamp = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
-
-      if (collected.length) {
-        currentAlerts = collected.slice(0, 18);
-        meta.textContent = `Обновлено ${stamp} · ответило ${okCount}/${SOURCES.length} лент (${currentAlerts.length} событий)`;
-      } else {
-        currentAlerts = PARIS_DATA.fallbackClosures;
-        meta.textContent = `Ленты заблокированы CORS/сетью (${okCount}/${SOURCES.length}) · ${stamp} · откройте источники ниже`;
-      }
-
-      renderClosuresOnMap(currentAlerts);
-      renderAlertsCards(currentAlerts);
-      btn.disabled = false;
-      btn.textContent = "Обновить статус";
-    }
-
-    function nearestStop(lat, lng) {
-      let best = null, bestD = Infinity;
-      METRO_STOPS.forEach(st => { const d = haversineKm({lat,lng}, st); if (d < bestD) { bestD = d; best = st; } });
-      return { stop: best, distKm: bestD };
-    }
-    function shortestMetroEdges(startId, endId) {
-      const dist = new Map(), prev = new Map(), visited = new Set();
-      METRO_STOPS.forEach((_, k) => dist.set(k, Infinity));
-      dist.set(startId, 0);
-      while (visited.size < METRO_STOPS.size) {
-        let cur = null, curD = Infinity;
-        dist.forEach((v, k) => { if (!visited.has(k) && v < curD) { curD = v; cur = k; } });
-        if (!cur || cur === endId) break;
-        visited.add(cur);
-        (METRO_ADJ.get(cur) || []).forEach(e => {
-          const nd = curD + e.cost;
-          if (nd < dist.get(e.to)) { dist.set(e.to, nd); prev.set(e.to, { from: cur, line: e.line }); }
-        });
-      }
-      const edges = [];
-      let cur = endId;
-      while (cur && cur !== startId && prev.has(cur)) {
-        const p = prev.get(cur);
-        edges.unshift({ from: p.from, to: cur, line: p.line });
-        cur = p.from;
-      }
-      return edges;
-    }
-
-    async function fetchOsrm(oLat, oLng, dLat, dLng, profile) {
-      const url = `https://router.project-osrm.org/route/v1/${profile}/${oLng},${oLat};${dLng},${dLat}?overview=full&geometries=geojson`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error("OSRM");
-      const data = await res.json();
-      const r = data.routes && data.routes[0];
-      if (!r) throw new Error("No route");
-      return { coords: r.geometry.coordinates.map(([lng,lat]) => [lat,lng]), km: r.distance/1000, min: Math.max(1, Math.round(r.duration/60)) };
-    }
-
-    const poiMarkers = new Map();
-    let mode = "walk", activeId = PARIS_DATA.landmarks[0].id, seq = 0;
-
-    function estimateTaxiEur(km, place) {
-      if (!Number.isFinite(km)) return `${place.taxiMinEur}–${place.taxiMaxEur} €`;
-      const base = 4.4, perKm = 1.35, est = base + km * perKm;
-      const lo = Math.max(8, Math.floor(est * 0.9));
-      const hi = Math.max(lo + 3, Math.ceil(est * 1.25));
-      return `${lo}–${hi} €`;
-    }
-
-    async function updateRoute(place) {
-      const mySeq = ++seq;
-      layers.routes.clearLayers();
-      const origin = PARIS_DATA.origin;
-      const originText = document.getElementById("originInput").value || "11 Rue Chevert, 75007 Paris";
-      const stepsEl = document.getElementById("steps");
-      const fareValue = document.getElementById("fareValue");
-      const fareNote = document.getElementById("fareNote");
-
-      if (mode === "metro") {
-        const s0 = nearestStop(origin.lat, origin.lng);
-        const s1 = nearestStop(place.lat, place.lng);
-        const edges = shortestMetroEdges(s0.stop.id, s1.stop.id);
-        const walkA = Math.max(2, Math.round(s0.distKm * 13));
-        const walkB = Math.max(2, Math.round(s1.distKm * 13));
-        const rideMin = Math.max(4, edges.length * 2 + 3);
-        const total = walkA + rideMin + walkB;
-
-        fareValue.textContent = place.id === 13 ? "~5.00 €" : place.id === 14 ? "~17.00 €" : "~2.50 €";
-        fareNote.textContent = place.id === 13 ? "RER A / билет (оценка)" : place.id === 14 ? "Метро + шаттл BVA (оценка)" : "Разовый билет RATP (оценка)";
-
-        L.polyline([[origin.lat, origin.lng], [s0.stop.lat, s0.stop.lng]], { color: "#0e9f6e", weight: 4, dashArray: "6 8" }).addTo(layers.routes);
-        const legs = [];
-        edges.forEach(e => {
-          const a = METRO_STOPS.get(e.from), b = METRO_STOPS.get(e.to);
-          if (!a || !b) return;
-          if (e.from !== e.to) {
-            L.polyline([[a.lat, a.lng], [b.lat, b.lng]], { color: "#2563eb", weight: 5 }).addTo(layers.routes);
-            const last = legs[legs.length - 1];
-            if (last && last.line === e.line) last.stops.push(b.name);
-            else legs.push({ line: e.line, stops: [a.name, b.name] });
-          }
-        });
-        L.polyline([[s1.stop.lat, s1.stop.lng], [place.lat, place.lng]], { color: "#0e9f6e", weight: 4, dashArray: "6 8" }).addTo(layers.routes);
-
-        const legHtml = legs.length
-          ? legs.map(l => `<span class="line-badge">${l.line}</span> ${l.stops.join(" → ")}`).join("<br>")
-          : `Сядьте на <b>${s0.stop.name}</b>`;
-
-        stepsEl.innerHTML = `
-          <li><b>1. Старт от отеля:</b> ${originText} → пешком ~${walkA} мин до станции <b>${s0.stop.name}</b></li>
-          <li><b>2. Поездка (${place.arr}):</b><br>${legHtml}</li>
-          <li><b>3. Финиш:</b> от <b>${s1.stop.name}</b> до <b>${place.name}</b> (ориентир ~${place.metro} / расчёт ~${total} мин)</li>
-        `;
-        return;
-      }
-
-      const profile = mode === "walk" ? "foot" : "driving";
-      const color = mode === "walk" ? "#0e9f6e" : "#d98a00";
-      try {
-        const r = await fetchOsrm(origin.lat, origin.lng, place.lat, place.lng, profile);
-        if (mySeq !== seq) return;
-        L.polyline(r.coords, { color, weight: 5, opacity: 0.95, dashArray: mode === "walk" ? "8 8" : null }).addTo(layers.routes);
-        if (mode === "taxi") {
-          const fare = estimateTaxiEur(r.km, place);
-          fareValue.textContent = fare;
-          fareNote.textContent = `Такси / VTC · ${r.km.toFixed(1)} км · ~${r.min} мин`;
-          document.getElementById("m-fare-taxi").textContent = `~${fare}`;
-          stepsEl.innerHTML = `
-            <li><b>Старт:</b> ${originText}</li>
-            <li><b>Маршрут на такси:</b> ${r.km.toFixed(1)} км · ~${r.min} мин по городу</li>
-            <li><b>Примерная стоимость:</b> <b>${fare}</b></li>
-          `;
-        } else {
-          fareValue.textContent = "0 €";
-          fareNote.textContent = `Пешком · ${r.km.toFixed(1)} км · ~${r.min} мин`;
-          stepsEl.innerHTML = `
-            <li><b>Старт:</b> ${originText}</li>
-            <li><b>Маршрут пешком:</b> ${r.km.toFixed(1)} км · ~${r.min} мин</li>
-            <li><b>Назначение:</b> ${place.name} (${place.arr})</li>
-          `;
-        }
-      } catch (_) {
-        if (mySeq !== seq) return;
-        L.polyline([[origin.lat, origin.lng], [place.lat, place.lng]], { color, weight: 4, dashArray: "8 8" }).addTo(layers.routes);
-        const fare = `${place.taxiMinEur}–${place.taxiMaxEur} €`;
-        fareValue.textContent = mode === "taxi" ? fare : "0 €";
-        fareNote.textContent = mode === "taxi" ? "Оценка по направлению (резервная линия)" : "Ориентир по расстоянию";
-        stepsEl.innerHTML = `<li><b>${place.name}:</b> ориентир ~${place[mode]}${mode === "taxi" ? ` · сумма ~${fare}` : ""}.</li>`;
-      }
-    }
-
-    function selectPlace(id, focusMap = true) {
-      const place = PARIS_DATA.landmarks.find(p => p.id === id) || PARIS_DATA.landmarks[0];
-      activeId = place.id;
-      document.getElementById("destSelect").value = String(place.id);
-      document.getElementById("t-walk").textContent = place.walk;
-      document.getElementById("t-metro").textContent = place.metro;
-      document.getElementById("t-taxi").textContent = place.taxi;
-      document.getElementById("m-fare-taxi").textContent = `~${place.taxiMinEur}–${place.taxiMaxEur} €`;
-      const tm = mode === "walk" ? "walking" : mode === "metro" ? "transit" : "driving";
-      const orig = (document.getElementById("originInput").value || "").trim();
-      document.getElementById("gmapsLink").href = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(orig)}&destination=${place.lat},${place.lng}&travelmode=${tm}`;
-      document.querySelectorAll("#tab-places .card").forEach(c => c.classList.toggle("active", Number(c.dataset.id) === place.id));
-      document.querySelectorAll(".poi-pin").forEach(p => p.classList.toggle("active", Number(p.dataset.id) === place.id));
-      updateRoute(place);
-      if (focusMap) {
-        map.fitBounds(L.latLngBounds([[PARIS_DATA.origin.lat, PARIS_DATA.origin.lng], [place.lat, place.lng]]), { padding: [70,70], maxZoom: 15 });
-        const m = poiMarkers.get(place.id); if (m) m.openPopup();
-      }
-    }
-
-    const sel = document.getElementById("destSelect"), placesTab = document.getElementById("tab-places");
-    PARIS_DATA.landmarks.forEach(p => {
-      const opt = document.createElement("option"); opt.value = String(p.id); opt.textContent = `${p.id}. ${p.name} (${p.arr})`; sel.appendChild(opt);
-      const marker = L.marker([p.lat, p.lng], { icon: L.divIcon({ className: "", html: `<div class="poi-pin" data-id="${p.id}">${p.id}</div>`, iconSize: [26,26], iconAnchor: [13,13] }) })
-        .addTo(layers.pois).bindPopup(`<strong>${p.name}</strong><br>${p.desc}`);
-      marker.on("click", () => selectPlace(p.id, true)); poiMarkers.set(p.id, marker);
-      const card = document.createElement("div"); card.className = "card"; card.dataset.id = String(p.id);
-      card.innerHTML = `<div><h4>${p.id}. ${p.name}</h4><p>${p.name_en} · ${p.arr}</p></div><span class="tag">Маршрут →</span>`;
-      card.onclick = () => { switchTab("routes"); selectPlace(p.id, true); }; placesTab.appendChild(card);
-    });
-
-    function switchTab(name) {
-      document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
-      document.querySelectorAll(".body > div").forEach(d => d.classList.toggle("hide", d.id !== "tab-" + name));
-    }
-    document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
-    document.querySelectorAll(".modes button").forEach(b => b.onclick = () => {
-      mode = b.dataset.mode;
-      document.querySelectorAll(".modes button").forEach(x => x.classList.toggle("on", x === b));
-      selectPlace(activeId, false);
-    });
-    document.querySelectorAll(".pill[data-layer]").forEach(pill => pill.onclick = () => {
-      const l = layers[pill.dataset.layer]; if (!l) return;
-      pill.classList.toggle("off") ? map.removeLayer(l) : map.addLayer(l);
-    });
-    document.querySelectorAll("#alertFilters .fbtn").forEach(b => b.onclick = () => {
-      activeKind = b.dataset.kind;
-      document.querySelectorAll("#alertFilters .fbtn").forEach(x => x.classList.toggle("on", x === b));
-      renderAlertsCards(currentAlerts);
-    });
-    sel.onchange = () => selectPlace(Number(sel.value), true);
-    document.getElementById("originInput").oninput = () => selectPlace(activeId, false);
-    document.getElementById("zIn").onclick = () => map.zoomIn();
-    document.getElementById("zOut").onclick = () => map.zoomOut();
-    document.getElementById("zReset").onclick = () => map.setView([PARIS_DATA.center.lat, PARIS_DATA.center.lng], PARIS_DATA.zoom);
-    document.getElementById("zHotel").onclick = () => { map.setView([PARIS_DATA.origin.lat, PARIS_DATA.origin.lng], 16); hotelMarker.openPopup(); };
-    document.getElementById("zLayer").onclick = () => mountTileLayer(providerIdx + 1);
-    document.getElementById("openSheet").onclick = () => {
-      const expanded = document.getElementById("sheet").classList.toggle("expanded");
-      document.getElementById("ctl").style.bottom = expanded ? "calc(78dvh + 12px)" : "calc(46dvh + 12px)";
-      setTimeout(() => map.invalidateSize(), 260);
-    };
-    document.getElementById("grip").onclick = () => document.getElementById("openSheet").click();
-    document.getElementById("syncStatusesBtn").onclick = runLiveMonitoring;
-
-    renderSourcesGrid();
-    renderClosuresOnMap(currentAlerts);
-    renderAlertsCards(currentAlerts);
-    selectPlace(activeId, false);
-  </script>
-</body>
-</html>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+const NS='http://www.w3.org/2000/svg',$=i=>document.getElementById(i),MW=2030,MH=1282;
+/* Привязка координат к картинке: L(широта, долгота) -> пиксели карты (калибровка по Эйфелю, Арке, Лувру, Орсе, Нотр-Даму) */
+const PX=(a,o)=>[283+(o-2.2945)*22100,775-(a-48.8584)*33000];
+const LL=(x,y)=>[48.8584-(y-775)/33000,2.2945+(x-283)/22100];
+const hav=(a,b)=>{const r=Math.PI/180,x=(b[1]-a[1])*r*Math.cos(a[0]*r),y=(b[0]-a[0])*r;return 6371000*Math.hypot(x,y)};
+const N={H:[48.8558,2.3090],TM:[48.8576,2.3103],IN:[48.8566,2.3126],EM:[48.8549,2.3062],CLR:[48.8563,2.3063],CM:[48.8567,2.3005],EIF:[48.8584,2.2945],PIE:[48.8610,2.2925],TRO:[48.8629,2.2871],BQ:[48.8590,2.3040],ALM:[48.8636,2.3010],MAR:[48.8685,2.2975],ARC:[48.8738,2.2950],PMA:[48.8780,2.2830],UNI:[48.8588,2.3190],ORS:[48.8600,2.3266],PRY:[48.8621,2.3279],LP:[48.8630,2.3330],LOU:[48.8606,2.3376],PR:[48.8643,2.3370],A3:[48.8640,2.3136],CON:[48.8656,2.3212],MAD:[48.8700,2.3245],OPE:[48.8719,2.3316],LAF:[48.8738,2.3320],MRm:[48.8790,2.3325],MR:[48.8841,2.3322],QM:[48.8575,2.3350],QP:[48.8560,2.3420],ND:[48.8530,2.3499],SV:[48.8500,2.3600],GL:[48.8443,2.3744],CH:[48.8586,2.3469],DIS:[48.8400,2.3950]};
+const ZONES=[
+{id:'republique',n:'Республика — Насьон (восток)',st:'closed',poly:[[48.872,2.355],[48.872,2.372],[48.848,2.402],[48.844,2.392],[48.860,2.360]]},
+{id:'champs',n:'8-й округ: Елисейские поля / Согласия',st:'caution',poly:[[48.8745,2.2930],[48.8725,2.3280],[48.8650,2.3220],[48.8685,2.3050],[48.8700,2.2960]]},
+{id:'chevert',n:'7-й округ: район 11 Rue Chevert',st:'open',poly:[[48.8620,2.2990],[48.8620,2.3200],[48.8520,2.3200],[48.8520,2.2990]]}];
+const METRO=[
+['invalides','Invalides','M8 M13 RER C',48.8613,2.3125,'closed','Идите пешком до La Tour-Maubourg (M8).'],
+['varenne','Varenne','M13',48.8571,2.3149,'closed','Обход через École Militaire (M8).'],
+['sfx','St-François-Xavier','M13',48.8514,2.3164,'closed','Обход через École Militaire (M8).'],
+['assemblee','Assemblée Nationale','M12',48.8620,2.3205,'closed','Закрыта по распоряжению префектуры.'],
+['solferino','Solférino','M12',48.8586,2.3232,'closed','Используйте наземный обход.'],
+['clemenceau','Champs-Élysées – Clemenceau','M1 M13',48.8676,2.3140,'closed','Выходите на Franklin D. Roosevelt.'],
+['tuileries','Tuileries','M1',48.8645,2.3296,'closed','Для Лувра — через Pont Royal.'],
+['chatelet','Châtelet','M1 RER A',48.8586,2.3469,'closed','В Диснейленд — обход через Gare de Lyon.'],
+['hdv','Hôtel de Ville','M1 M11',48.8571,2.3516,'closed','Закрыта полностью.'],
+['cite','Cité','M4',48.8553,2.3470,'closed','Переходите Сену по мосту.'],
+['ecole','École Militaire','M8',48.8549,2.3062,'open','ОТКРЫТА — 3 мин от отеля.'],
+['tour','La Tour-Maubourg','M8',48.8576,2.3103,'open','ОТКРЫТА — альтернатива Invalides.']];
+/* tr:[вид, время, цена, детали]  tx:[время, цена]  w — подпись пешком вместо расчёта */
+const POIS=[
+{id:'eiffel',g:'Подъём по билету — лучше купить онлайн заранее. Вечером башня мерцает каждый час после наступления темноты.',t:'Эйфелева башня',s:'Эйфель',n:'1',i:'🗼',p:['H','EM','CM','EIF'],steps:'Rue Chevert → Av. de la Motte-Picquet → Champ de Mars.',tr:['Автобус №69','12 мин','2,05 €','От École Militaire.'],tx:['6–8 мин','9–12 €']},
+{id:'trocadero',g:'Классическая точка для фото башни. На рассвете людей заметно меньше.',t:'Площадь Трокадеро (лучший вид на башню)',s:'Трокадеро',n:'2',i:'📸',p:['H','EM','CM','EIF','PIE','TRO'],steps:'Через Pont d’Iéna на эспланаду Трокадеро.',tr:['Автобус №69 / M8','18 мин','2,05 €','Переход через Сену.'],tx:['10–14 мин','12–17 €']},
+{id:'invalides',g:'Здесь гробница Наполеона и музей армии. Вход платный.',t:'Дом инвалидов (Les Invalides)',s:'Инвалиды',n:'3',i:'🏛',p:['H','IN'],steps:'5 минут пешком вдоль эспланады.',tr:['Пешком','6 мин','0 €','Станция Invalides закрыта.'],tx:['4–5 мин','7–10 €']},
+{id:'louvre',g:'Билет с временем входа берите онлайн. Музей закрыт по вторникам.',t:'Лувр (Musée du Louvre)',s:'Лувр',n:'4',i:'🖼',p:['H','TM','UNI','ORS','PRY','LOU'],steps:'Обход закрытой Tuileries через Pont Royal.',tr:['Автобус №69','18 мин','2,05 €','Контроль у набережной.'],tx:['14–18 мин','14–19 €']},
+{id:'palais_royal',g:'Тихий сад с аркадами и колоннами Бюрена, рядом старинные пассажи и кафе.',t:'Пале-Рояль',s:'Пале-Рояль',n:'5',i:'🏰',p:['H','TM','UNI','ORS','PRY','LP','PR'],steps:'От Pont Royal вверх по Rue de Rivoli и Rue Saint-Honoré.',tr:['M8 → обход M1','22 мин','2,55 €','Проверяйте выходы.'],tx:['16–22 мин','15–22 €']},
+{id:'opera',g:'Зал и фойе можно осмотреть днём по билету. Рядом большие универмаги.',t:'Опера Гарнье',s:'Опера',n:'6',i:'🎭',p:['H','TM','A3','CON','MAD','OPE'],steps:'Pont Alexandre III → Concorde → Madeleine → Opéra.',tr:['M8 → пеший обход','24 мин','2,55 €','Уточняйте кордоны.'],tx:['16–24 мин','16–24 €']},
+{id:'lafayette',g:'На крыше универмага бесплатная терраса с видом на город.',t:'Галерея Лафайет',s:'Лафайет',n:'7',i:'🛍',p:['H','TM','A3','CON','MAD','OPE','LAF'],steps:'Bd Haussmann (усиленный контроль у ТЦ).',tr:['M8 → Chaussée d’Antin','26 мин','2,55 €','Сверяйте табло RATP.'],tx:['18–26 мин','17–26 €']},
+{id:'arc',g:'С террасы видны 12 лучей улиц. К арке идите по подземному переходу — по площади не пересечь.',t:'Триумфальная арка',s:'Арка',n:'8',i:'🏛',p:['H','BQ','ALM','MAR','ARC'],steps:'Pont de l’Alma → Av. Marceau → Étoile.',tr:['M8 → M1','22 мин','2,55 €','Досмотры у Étoile.'],tx:['15–22 мин','18–25 €']},
+{id:'moulin',g:'Знаменитое кабаре на бульваре Клиши. Шоу — по билету, бронируйте заранее.',t:'Мулен Руж',s:'Мулен Руж',n:'9',i:'💃',p:['H','TM','A3','CON','MAD','OPE','MRm','MR'],steps:'Северный коридор в обход шествий (18-й округ).',tr:['M8 → M12 (обход)','30 мин','2,55 €','Контроль у Pigalle.'],tx:['22–32 мин','20–30 €']},
+{id:'orsay',g:'Лучшая коллекция импрессионистов. Музей закрыт по понедельникам.',t:'Музей Орсе',s:'Орсе',n:'10',i:'🖼',p:['H','TM','UNI','ORS'],steps:'Rue de Grenelle → Quai Anatole France.',tr:['Автобус №69','11 мин','2,05 €','RER C на Invalides закрыт.'],tx:['9–12 мин','11–15 €']},
+{id:'cler',g:'Пешеходная рыночная улица: сыры, выпечка, кафе — удобно позавтракать.',t:'Улица Рю Клер (Rue Cler)',s:'Rue Cler',n:'11',i:'🥐',p:['H','CLR'],steps:'Соседний квартал от 11 Rue Chevert.',tr:['Не требуется','—','—','Пешком.'],tx:['—','—']},
+{id:'notre',g:'Собор вновь открыт после реставрации. Снаружи красивый вид с набережных.',t:'Нотр-Дам (Notre-Dame)',s:'Нотр-Дам',n:'12',i:'⛪',p:['H','TM','UNI','ORS','QM','QP','ND'],steps:'Вдоль набережных Левого берега (Quai Voltaire → Quai des Grands-Augustins).',tr:['Автобус №69','25 мин','2,05 €','Станция Cité закрыта.'],tx:['14–20 мин','14–19 €']},
+{id:'bva',g:'Шаттл подстраивается под рейсы — билет лучше взять заранее и закладывать запас времени.',t:'Аэропорт Бове (BVA)',s:'Бове ✈',n:'✈',i:'✈',col:'#2563eb',p:['H','EM','BQ','ALM','MAR','ARC','PMA'],w:['3 мин до M8','С багажом — метро/такси.'],steps:'M8 → M1 до Porte Maillot → Aérobus A01.',tr:['M8 → M1 + A01','~1 ч 40 мин','20,45 €','2,55 € + 17,90 €.'],tx:['~1 ч 15 мин','115–140 €']},
+{id:'disney',g:'Билеты на нужную дату берите онлайн. RER A идёт прямо до парков, без пересадок от Châtelet и Auber.',t:'Диснейленд Париж',s:'Диснейленд',n:'🏰',i:'🏰',col:'#7c3aed',p:['H','TM','UNI','ORS','QM','QP','ND','SV','GL','DIS'],alt:['H','TM','UNI','ORS','QM','QP','CH','DIS'],w:['3 мин до M8','Старт из 7-го округа.'],steps:'M8 → Gare de Lyon → RER A (~41 км).',tr:['RER A','58–70 мин','5,00 €','Châtelet закрыт — обход через Gare de Lyon.'],tx:['45–65 мин','85–125 €']},
+{id:'sacre',dyn:1,t:'Базилика Сакре-Кёр',s:'Сакре-Кёр',n:'15',i:'⛪',c:[48.8867,2.3431],g:'Вход в базилику бесплатный, подъём на купол платный. Внизу Монмартр и площадь Тертр.'},
+{id:'pantheon',dyn:1,t:'Пантеон',s:'Пантеон',n:'16',i:'🏛',c:[48.8462,2.3464],g:'Усыпальница великих французов, внутри маятник Фуко. Билеты — онлайн.'},
+{id:'chapelle',dyn:1,t:'Сент-Шапель',s:'Сент-Шапель',n:'17',i:'🪟',c:[48.8554,2.3450],g:'Витражи XIII века. Приходите к открытию: у входа досмотр и очередь.'},
+{id:'lux',dyn:1,t:'Люксембургский сад',s:'Люксембург',n:'18',i:'🌳',c:[48.8466,2.3372],g:'Бесплатный парк: зелёные стулья у фонтана, пруд с корабликами.'},
+{id:'tuil',dyn:1,t:'Сад Тюильри',s:'Тюильри',n:'19',i:'🌷',c:[48.8634,2.3275],g:'Между Лувром и площадью Согласия. Хорошо для прогулки и отдыха на скамейках.'},
+{id:'pont3',dyn:1,t:'Мост Александра III',s:'Мост Алекс. III',n:'20',i:'🌉',c:[48.8639,2.3136],g:'Самый нарядный мост Парижа с позолоченными статуями, особенно красив на закате.'}];
+const DEF=()=>({hl:'20 дек 2026 • Центр/восток: контроль; 7-й окр.: тихо',z:Object.fromEntries(ZONES.map(z=>[z.id,z.st])),m:Object.fromEntries(METRO.map(m=>[m[0],m[5]]))});
+let S=DEF();try{const r=JSON.parse(localStorage.getItem('paris_offline_v3'));if(r&&r.z&&r.m)S=Object.assign(DEF(),r)}catch(e){}
+const save=()=>{try{localStorage.setItem('paris_offline_v3',JSON.stringify(S))}catch(e){}};
+let DYN=null,origin='hotel',lastO=null,dynSeq=0,act='eiffel',layers={metro:1,zones:1,routes:1,pois:1},me=null,watch=null;
+const R={"eiffel":{"walk":{"p":[[603,860],[594,862],[591,859],[578,856],[560,874],[560,879],[546,890],[546,890],[548,897],[544,903],[533,902],[527,897],[521,897],[460,834],[435,812],[431,812],[365,744],[347,742],[342,745],[336,745],[317,726],[310,726],[303,719],[299,719],[271,748],[271,763],[274,766]],"m":1591},"taxi":{"p":[[603,860],[594,863],[582,855],[586,845],[567,789],[559,793],[542,793],[537,797],[529,798],[522,802],[520,806],[512,810],[504,808],[491,772],[492,766],[489,760],[471,762],[459,769],[455,769],[444,778],[422,787],[406,803],[392,803],[376,790],[375,784],[369,774],[342,757],[337,747],[324,735],[321,728],[306,716],[302,715],[270,748],[270,761],[274,766]],"m":1755},"metro":{"legs":[{"t":"w","p":[[603,860],[594,862],[591,859],[578,856],[560,874],[560,879],[546,890]],"m":251},{"t":"r","l":"8","s":[[542,891,"École Militaire","ecole"],[376,1075,"La Motte-Picquet–Grenelle",null]]},{"t":"r","l":"6","s":[[376,1075,"La Motte-Picquet–Grenelle",null],[265,1019,"Dupleix",null],[168,924,"Bir-Hakeim",null]]},{"t":"w","p":[[167,923],[168,896],[176,886],[183,856],[187,845],[191,841],[191,835],[196,823],[256,763],[272,763],[274,766]],"m":712}],"min":27,"wm":963}},"trocadero":{"walk":{"p":[[603,860],[594,862],[591,859],[578,856],[560,874],[560,879],[546,890],[546,890],[548,897],[544,903],[533,902],[527,897],[521,897],[460,834],[435,812],[431,812],[365,744],[347,742],[342,745],[336,745],[321,728],[315,725],[310,726],[303,719],[277,719],[259,737],[254,737],[242,729],[234,728],[214,709],[202,708],[169,719],[152,722],[142,719],[131,707],[135,696],[128,687],[128,676],[116,663],[117,646],[113,643],[116,635]],"m":2323},"taxi":{"p":[[603,860],[594,863],[582,855],[586,845],[567,789],[559,793],[542,793],[537,797],[529,798],[522,802],[520,806],[512,810],[503,806],[491,772],[492,766],[484,756],[484,740],[481,737],[481,734],[478,731],[478,728],[472,725],[468,713],[468,697],[459,688],[450,658],[450,650],[444,642],[444,616],[440,613],[444,572],[431,563],[426,557],[407,548],[372,548],[368,552],[358,552],[355,546],[353,524],[336,514],[327,514],[293,541],[282,543],[265,555],[260,555],[255,552],[243,552],[241,555],[237,552],[211,550],[206,550],[202,554],[194,550],[165,549],[160,553],[149,551],[116,551],[113,563],[116,566],[114,573],[118,576],[117,600],[108,604],[105,618],[107,631],[113,636],[116,635]],"m":3072},"metro":{"legs":[{"t":"w","p":[[603,860],[594,862],[591,859],[578,856],[560,874],[560,879],[546,890]],"m":251},{"t":"r","l":"8","s":[[542,891,"École Militaire","ecole"],[376,1075,"La Motte-Picquet–Grenelle",null]]},{"t":"r","l":"6","s":[[376,1075,"La Motte-Picquet–Grenelle",null],[265,1019,"Dupleix",null],[168,924,"Bir-Hakeim",null],[91,805,"Passy",null],[124,636,"Trocadéro",null]]},{"t":"w","p":[[125,638],[117,646],[113,644],[116,635]],"m":84}],"min":22,"wm":335}},"invalides":{"walk":{"p":[[603,860],[594,862],[591,859],[584,859],[582,854],[619,816],[630,815],[633,813],[633,802],[642,801],[647,804],[662,804],[667,810],[686,812]],"m":545},"taxi":{"p":[[603,860],[594,863],[582,855],[586,845],[570,793],[577,782],[589,782],[595,786],[600,780],[652,780],[662,769],[691,769],[696,779],[696,808],[693,811],[686,812]],"m":927}},"louvre":{"walk":{"p":[[603,860],[594,862],[591,859],[582,857],[585,843],[571,796],[571,788],[577,782],[589,782],[595,786],[600,780],[652,779],[663,769],[716,769],[732,771],[742,781],[746,781],[752,786],[773,788],[809,801],[817,790],[823,788],[831,790],[841,776],[844,766],[846,763],[855,763],[894,782],[899,786],[924,784],[928,773],[926,762],[930,756],[930,752],[940,741],[942,731],[949,722],[950,715],[959,704],[968,700],[967,696],[972,691],[1003,696],[1020,709],[1042,720],[1048,720],[1059,728],[1065,728],[1073,723],[1081,726],[1136,726],[1145,717],[1166,717],[1211,733],[1220,741],[1237,745],[1241,741],[1244,742],[1248,739],[1248,732]],"m":3092},"taxi":{"p":[[603,860],[600,860],[594,866],[593,877],[586,883],[577,898],[571,914],[577,917],[592,917],[595,920],[617,920],[624,925],[624,940],[608,957],[608,965],[644,1001],[674,1002],[684,996],[726,992],[868,991],[876,998],[899,997],[902,994],[907,996],[912,994],[921,996],[927,994],[995,993],[1006,984],[1005,976],[1003,967],[1000,964],[1001,959],[992,947],[998,942],[989,934],[991,929],[988,926],[988,923],[991,916],[987,912],[982,870],[975,860],[974,849],[987,842],[996,841],[1008,827],[1011,827],[1021,818],[1021,807],[1025,793],[1036,782],[1040,775],[1040,769],[1043,767],[1042,763],[1050,754],[1054,745],[1053,738],[1073,722],[1076,715],[1109,715],[1118,725],[1136,725],[1145,716],[1162,716],[1213,734],[1226,743],[1237,745],[1241,741],[1246,742],[1249,740],[1248,732]],"m":3807},"metro":{"legs":[{"t":"w","p":[[603,860],[594,862],[591,859],[584,859],[582,854],[619,816],[630,815],[633,813],[632,801]],"m":354},{"t":"r","l":"8","s":[[632,801,"La Tour-Maubourg","tour"],[681,679,"Invalides","invalides"],[873,537,"Concorde",null]]},{"t":"r","l":"1","s":[[873,537,"Concorde",null],[1059,574,"Tuileries","tuileries"],[1211,656,"Palais Royal–Louvre",null]]},{"t":"w","p":[[1218,641],[1225,639],[1222,634],[1217,632],[1217,627],[1220,624],[1224,624],[1244,634],[1274,644],[1277,648],[1280,667],[1285,675],[1289,679],[1295,678],[1304,685],[1303,705],[1298,714],[1291,744],[1288,747],[1274,752],[1260,750],[1249,741],[1248,732]],"m":878}],"min":32,"wm":1231}},"palais_royal":{"walk":{"p":[[603,860],[594,862],[591,859],[582,857],[585,843],[571,796],[571,788],[577,782],[582,782],[585,779],[578,732],[585,727],[590,728],[597,721],[627,722],[631,718],[693,718],[703,708],[701,704],[701,678],[704,674],[703,663],[706,646],[712,637],[712,630],[716,626],[731,626],[734,622],[738,624],[742,618],[760,618],[767,614],[792,614],[803,602],[823,602],[837,588],[846,588],[852,582],[852,577],[868,561],[878,560],[887,571],[890,571],[898,562],[906,548],[958,550],[962,546],[983,546],[986,543],[995,540],[1019,555],[1023,554],[1032,561],[1034,559],[1039,562],[1058,580],[1064,581],[1074,588],[1095,592],[1104,596],[1111,595],[1114,588],[1131,567],[1146,576],[1155,577],[1161,582],[1167,582],[1174,573],[1183,573],[1191,579],[1214,577]],"m":3302},"taxi":{"p":[[603,860],[594,863],[582,855],[586,845],[570,793],[577,782],[585,781],[577,732],[585,727],[590,728],[597,721],[619,722],[627,722],[631,718],[695,718],[703,708],[701,704],[704,685],[700,679],[705,673],[703,663],[707,644],[712,638],[712,630],[716,626],[728,626],[734,622],[738,624],[742,618],[760,618],[766,614],[792,614],[795,618],[820,618],[826,623],[833,623],[838,614],[835,611],[836,605],[845,596],[846,591],[852,582],[852,575],[866,561],[879,559],[882,555],[882,547],[889,539],[906,541],[920,550],[946,551],[956,551],[962,545],[981,547],[986,543],[998,540],[1013,549],[1021,560],[1037,560],[1057,579],[1064,581],[1073,588],[1094,592],[1105,597],[1112,594],[1114,588],[1125,577],[1132,566],[1146,576],[1154,577],[1161,583],[1166,583],[1174,572],[1181,572],[1192,580],[1208,580],[1214,577]],"m":3397},"metro":{"legs":[{"t":"w","p":[[603,860],[594,862],[591,859],[584,859],[582,854],[619,816],[630,815],[633,813],[632,801]],"m":354},{"t":"r","l":"8","s":[[632,801,"La Tour-Maubourg","tour"],[681,679,"Invalides","invalides"],[873,537,"Concorde",null]]},{"t":"r","l":"1","s":[[873,537,"Concorde",null],[1059,574,"Tuileries","tuileries"],[1211,656,"Palais Royal–Louvre",null]]},{"t":"w","p":[[1218,641],[1223,641],[1225,637],[1213,632],[1207,626],[1205,619],[1197,608],[1197,600],[1201,597],[1200,585],[1214,577]],"m":310}],"min":25,"wm":663}},"opera":{"walk":{"p":[[603,860],[594,862],[591,859],[582,857],[585,843],[571,796],[571,788],[577,782],[582,782],[585,779],[578,732],[585,727],[590,728],[597,721],[627,722],[631,718],[693,718],[703,708],[701,704],[701,678],[704,674],[703,663],[706,646],[712,637],[712,630],[716,626],[731,626],[734,622],[738,624],[742,618],[760,618],[767,614],[792,614],[803,602],[823,602],[837,588],[846,588],[852,582],[852,577],[868,561],[878,560],[887,571],[890,571],[898,562],[906,548],[958,550],[962,546],[983,546],[995,540],[1006,545],[1013,533],[1020,527],[1020,522],[1028,514],[1033,495],[1043,483],[1043,474],[1066,450],[1073,438],[1073,432],[1092,416],[1097,398],[1115,374],[1114,349],[1102,334],[1102,331]],"m":3320},"taxi":{"p":[[603,860],[594,863],[582,855],[586,845],[570,793],[577,782],[585,781],[577,732],[585,727],[590,728],[597,721],[619,722],[627,722],[631,718],[695,718],[703,708],[701,704],[704,685],[700,679],[705,673],[703,663],[707,644],[712,638],[712,630],[716,626],[728,626],[734,622],[738,624],[742,618],[760,618],[766,614],[792,614],[795,618],[820,618],[826,623],[833,623],[838,614],[835,611],[836,605],[845,596],[846,591],[852,582],[852,575],[866,561],[879,559],[882,555],[882,547],[889,539],[906,541],[920,550],[956,551],[962,545],[981,547],[995,540],[1007,546],[1013,533],[1020,527],[1020,522],[1028,514],[1033,495],[1046,480],[1046,470],[1062,457],[1073,439],[1073,432],[1092,416],[1097,398],[1106,385],[1111,383],[1110,379],[1116,373],[1114,350],[1112,344],[1102,335],[1102,331]],"m":3423},"metro":{"legs":[{"t":"w","p":[[603,860],[594,862],[591,859],[584,859],[582,854],[619,816],[630,815],[633,813],[632,801]],"m":354},{"t":"r","l":"8","s":[[632,801,"La Tour-Maubourg","tour"],[681,679,"Invalides","invalides"],[873,537,"Concorde",null],[955,392,"Madeleine",null],[1112,372,"Opéra",null]]},{"t":"w","p":[[1113,372],[1115,370],[1114,349],[1102,334],[1102,331]],"m":158}],"min":19,"wm":512}},"lafayette":{"walk":{"p":[[603,860],[594,862],[591,859],[582,857],[585,843],[571,796],[571,788],[577,782],[582,782],[585,779],[578,732],[585,727],[590,728],[597,721],[627,722],[631,718],[693,718],[703,708],[701,704],[701,678],[704,674],[703,663],[706,646],[712,637],[712,630],[716,626],[731,626],[734,622],[738,624],[742,618],[760,618],[767,614],[792,614],[803,602],[823,602],[837,588],[846,588],[852,582],[852,577],[868,561],[878,560],[887,571],[890,571],[898,562],[906,548],[958,550],[962,546],[983,546],[995,540],[1006,545],[1013,533],[1020,527],[1020,522],[1028,514],[1033,495],[1043,483],[1043,474],[1066,450],[1073,438],[1073,432],[1092,416],[1097,398],[1116,372],[1116,363],[1119,360],[1119,339],[1124,330],[1131,298],[1122,293],[1118,287],[1118,283],[1109,273]],"m":3545},"taxi":{"p":[[603,860],[594,863],[582,855],[586,845],[570,793],[577,782],[585,781],[577,732],[585,727],[590,728],[597,721],[619,722],[627,722],[631,718],[695,718],[703,708],[701,704],[704,685],[700,679],[705,673],[703,663],[707,644],[712,638],[712,630],[716,626],[728,626],[734,622],[738,624],[742,618],[760,618],[766,614],[792,614],[795,618],[820,618],[826,623],[833,623],[838,614],[835,611],[836,605],[845,596],[846,591],[852,582],[852,575],[866,561],[879,559],[882,555],[882,547],[889,539],[906,541],[920,550],[956,551],[962,545],[981,547],[995,540],[1007,546],[1013,533],[1020,527],[1020,522],[1028,514],[1033,495],[1046,480],[1046,470],[1062,457],[1073,439],[1073,432],[1092,416],[1097,398],[1106,385],[1111,383],[1110,379],[1116,373],[1116,366],[1120,362],[1125,362],[1135,350],[1155,349],[1159,344],[1159,333],[1148,301],[1147,289],[1140,283],[1133,280],[1116,280],[1109,273]],"m":3805},"metro":{"legs":[{"t":"w","p":[[603,860],[594,862],[591,859],[584,859],[582,854],[619,816],[630,815],[633,813],[632,801]],"m":354},{"t":"r","l":"8","s":[[632,801,"La Tour-Maubourg","tour"],[681,679,"Invalides","invalides"],[873,537,"Concorde",null],[955,392,"Madeleine",null],[1112,372,"Opéra",null]]},{"t":"r","l":"7","s":[[1112,372,"Opéra",null],[1143,293,"Chaussée d’Antin",null]]},{"t":"w","p":[[1142,293],[1133,280],[1116,280],[1109,273]],"m":143}],"min":25,"wm":496}},"arc":{"walk":{"p":[[603,860],[594,862],[591,859],[584,859],[574,853],[568,842],[571,838],[568,830],[553,825],[547,804],[542,799],[529,798],[507,808],[502,804],[491,772],[492,766],[484,756],[484,740],[481,737],[481,734],[474,729],[470,721],[468,697],[459,688],[453,674],[450,651],[444,642],[444,615],[441,613],[443,572],[409,544],[407,529],[400,524],[394,498],[391,494],[390,484],[394,480],[395,474],[389,466],[386,446],[358,419],[352,410],[344,407],[325,387],[319,387],[314,382],[310,382],[304,373],[291,362],[289,357],[280,356],[264,343],[262,332],[269,318],[274,316],[276,303],[288,281],[290,272]],"m":2679},"taxi":{"p":[[603,860],[594,863],[582,855],[586,845],[567,789],[559,793],[542,793],[537,797],[529,798],[522,802],[520,806],[512,810],[503,806],[491,772],[492,766],[484,756],[484,740],[481,737],[481,734],[478,731],[478,728],[472,725],[468,713],[468,697],[459,688],[450,658],[450,650],[444,642],[444,616],[440,613],[444,572],[431,563],[426,557],[407,548],[372,548],[368,552],[358,552],[355,546],[353,524],[336,514],[327,514],[291,543],[284,540],[282,530],[286,526],[304,480],[304,456],[311,449],[311,440],[315,436],[315,412],[313,404],[317,395],[317,385],[308,370],[308,320],[303,314],[290,311],[282,304],[282,294],[288,282],[290,272]],"m":3131},"metro":{"legs":[{"t":"w","p":[[603,860],[594,862],[591,859],[584,859],[582,854],[619,816],[630,815],[633,813],[632,801]],"m":354},{"t":"r","l":"8","s":[[632,801,"La Tour-Maubourg","tour"],[681,679,"Invalides","invalides"],[873,537,"Concorde",null]]},{"t":"r","l":"1","s":[[873,537,"Concorde",null],[714,471,"Clemenceau","clemenceau"],[621,429,"F. D. Roosevelt",null],[427,330,"George V",null],[294,267,"Charles de Gaulle–Étoile",null]]},{"t":"w","p":[[290,272]],"m":0}],"min":25,"wm":354}},"moulin":{"walk":{"p":[[603,860],[594,862],[591,859],[582,857],[585,843],[571,796],[571,788],[577,782],[582,782],[585,779],[578,740],[578,732],[580,730],[585,727],[590,728],[597,721],[627,722],[631,718],[693,718],[703,708],[701,704],[701,678],[704,674],[703,663],[706,646],[712,637],[712,630],[716,626],[731,626],[734,622],[738,624],[742,618],[760,618],[767,614],[792,614],[803,602],[823,602],[837,588],[846,588],[852,582],[852,577],[868,561],[878,560],[887,571],[890,571],[898,562],[906,548],[958,550],[962,546],[983,546],[995,540],[1006,545],[1013,533],[1020,527],[1020,522],[1028,514],[1033,495],[1043,483],[1043,474],[1066,450],[1073,438],[1073,432],[1092,416],[1097,398],[1116,372],[1116,363],[1119,360],[1119,339],[1124,330],[1129,304],[1140,280],[1136,260],[1122,237],[1121,211],[1116,205],[1110,176],[1110,170],[1121,158],[1121,145],[1114,125],[1114,111],[1110,108],[1109,94],[1105,90],[1107,85],[1104,71],[1105,62],[1103,60],[1103,23],[1106,20],[1116,20],[1116,-73]],"m":4784},"taxi":{"p":[[603,860],[594,863],[582,855],[586,845],[570,793],[577,782],[585,781],[577,734],[579,730],[590,728],[597,721],[619,722],[627,722],[631,718],[695,718],[703,708],[701,704],[704,685],[700,679],[705,673],[703,663],[707,644],[712,638],[712,630],[716,626],[728,626],[734,622],[738,624],[742,618],[760,618],[766,614],[792,614],[795,618],[820,618],[826,623],[833,623],[838,614],[835,611],[836,605],[845,596],[846,591],[852,582],[852,575],[866,561],[879,559],[882,555],[882,547],[889,539],[906,541],[920,550],[956,551],[962,545],[981,547],[995,540],[1007,546],[1013,533],[1020,527],[1020,522],[1028,514],[1033,495],[1046,480],[1046,470],[1062,457],[1073,439],[1073,432],[1092,416],[1097,398],[1106,385],[1111,383],[1110,379],[1116,373],[1116,366],[1120,362],[1125,362],[1135,350],[1155,349],[1159,344],[1159,333],[1148,301],[1147,289],[1140,283],[1136,260],[1122,235],[1122,211],[1116,205],[1110,176],[1110,171],[1121,159],[1122,147],[1114,126],[1114,111],[1110,108],[1110,97],[1103,85],[1107,80],[1100,71],[1099,63],[1100,25],[1106,20],[1116,20],[1116,-73]],"m":4994},"metro":{"legs":[{"t":"w","p":[[603,860],[594,862],[591,859],[584,859],[582,854],[619,816],[630,815],[633,813],[632,801]],"m":354},{"t":"r","l":"8","s":[[632,801,"La Tour-Maubourg","tour"],[681,679,"Invalides","invalides"],[873,537,"Concorde",null],[955,392,"Madeleine",null]]},{"t":"r","l":"12","s":[[955,392,"Madeleine",null],[964,214,"Saint-Lazare",null],[1107,181,"Trinité",null],[1242,194,"N.-D.-de-Lorette",null],[1233,102,"Saint-Georges",null],[1222,-4,"Pigalle",null]]},{"t":"w","p":[[1222,20],[1192,20],[1189,23],[1164,20],[1152,24],[1137,20],[1116,20],[1116,-73]],"m":678}],"min":38,"wm":1032}},"orsay":{"walk":{"p":[[603,860],[594,862],[591,859],[582,857],[585,843],[571,796],[571,788],[577,782],[589,782],[595,786],[600,780],[652,779],[663,769],[716,769],[732,771],[742,781],[746,781],[752,786],[773,788],[809,801],[817,790],[823,788],[831,790],[846,763],[855,763],[867,767],[872,772],[894,782],[899,786],[911,786],[927,782],[928,767],[926,762],[930,756],[930,752],[937,745],[947,745],[950,748],[953,747],[964,756],[969,755],[976,762],[983,762],[991,735],[991,728]],"m":2117},"taxi":{"p":[[603,860],[594,863],[582,855],[586,845],[570,793],[577,782],[589,782],[595,786],[600,780],[652,780],[662,769],[716,769],[731,771],[747,788],[749,843],[779,855],[786,855],[791,860],[846,881],[854,881],[862,869],[861,865],[872,859],[871,848],[876,842],[878,837],[883,837],[894,809],[902,801],[901,796],[912,785],[926,782],[926,775],[928,773],[926,761],[932,749],[938,745],[945,745],[950,748],[953,747],[958,749],[962,755],[970,756],[974,763],[981,764],[988,758],[985,750],[988,738],[991,735],[991,728]],"m":2467}},"cler":{"walk":{"p":[[603,860],[594,862],[591,859],[578,856],[572,864],[566,864],[563,860],[566,857],[559,850],[552,849],[545,851]],"m":249},"taxi":{"p":[[603,860],[594,863],[589,858],[578,856],[573,864],[566,865],[563,860],[566,856],[561,851],[556,849],[545,851]],"m":261}},"notre":{"walk":{"p":[[603,860],[596,864],[593,879],[585,884],[573,906],[569,925],[645,1001],[675,1001],[684,996],[698,996],[712,993],[868,991],[874,997],[882,998],[907,996],[912,994],[921,996],[928,994],[997,993],[1003,988],[1014,991],[1031,991],[1048,986],[1055,979],[1084,972],[1094,972],[1097,968],[1109,965],[1125,965],[1137,961],[1174,958],[1185,955],[1196,946],[1218,946],[1228,947],[1244,959],[1267,964],[1271,968],[1278,968],[1287,975],[1311,981],[1315,985],[1326,987],[1330,990],[1341,992],[1354,999],[1365,999],[1371,1005],[1378,1005],[1382,1009],[1397,1012],[1408,1018],[1418,1020],[1428,1006],[1436,986],[1442,980],[1464,962],[1477,967],[1482,958],[1494,947]],"m":3750},"taxi":{"p":[[603,860],[600,860],[594,866],[593,877],[586,883],[577,898],[571,914],[577,917],[592,917],[595,920],[617,920],[624,925],[624,940],[608,957],[608,965],[647,1002],[674,1002],[684,996],[726,992],[868,991],[876,998],[899,997],[902,994],[907,996],[912,994],[921,996],[927,994],[997,993],[1003,987],[1016,992],[1027,992],[1048,986],[1055,979],[1061,983],[1064,978],[1069,979],[1073,975],[1084,972],[1094,972],[1099,968],[1104,967],[1109,972],[1117,972],[1123,965],[1136,961],[1151,961],[1154,959],[1174,958],[1186,955],[1197,945],[1227,947],[1244,959],[1266,964],[1270,968],[1278,968],[1286,975],[1311,981],[1315,985],[1326,987],[1330,990],[1341,992],[1346,997],[1360,1001],[1366,997],[1367,987],[1371,981],[1376,966],[1383,959],[1400,963],[1405,968],[1412,968],[1424,947],[1433,946],[1441,953],[1453,953],[1471,966],[1476,968],[1482,958],[1494,947]],"m":3963},"metro":{"legs":[{"t":"w","p":[[603,860],[594,862],[591,859],[578,856],[560,874],[560,879],[546,890]],"m":251},{"t":"r","l":"8","s":[[542,891,"École Militaire","ecole"],[376,1075,"La Motte-Picquet–Grenelle",null]]},{"t":"r","l":"10","s":[[376,1075,"La Motte-Picquet–Grenelle",null],[559,1145,"Ségur",null],[765,1151,"Duroc",null],[875,1085,"Vaneau",null],[986,1013,"Sèvres-Babylone",null],[1180,963,"Mabillon",null],[1262,986,"Odéon",null]]},{"t":"r","l":"4","s":[[1262,986,"Odéon",null],[1377,933,"Saint-Michel",null]]},{"t":"w","p":[[1377,933],[1390,942],[1400,941],[1419,951],[1426,946],[1433,946],[1441,953],[1453,953],[1475,967],[1477,967],[1482,958],[1494,947]],"m":472}],"min":38,"wm":723}},"bva":{"walk":{"p":[[603,860],[594,862],[591,859],[584,859],[582,854],[619,816],[630,815],[633,813],[632,801]],"m":354,"far":1},"taxi":{"p":[[603,860],[594,863],[582,855],[586,845],[567,789],[559,793],[542,793],[537,797],[529,798],[522,802],[520,806],[512,810],[503,806],[491,772],[492,766],[484,756],[484,740],[481,737],[481,734],[478,731],[478,728],[472,725],[468,713],[468,697],[459,688],[450,658],[450,650],[444,642],[444,616],[440,613],[444,572],[440,568],[436,567],[426,557],[407,548],[372,548],[368,552],[358,552],[355,546],[353,524],[336,514],[327,514],[293,541],[286,543],[282,536],[282,530],[286,526],[303,483],[304,455],[293,447],[283,444],[276,438],[247,426],[237,425],[231,419],[187,415],[182,410],[159,406],[151,407],[130,401],[113,402],[91,401],[89,399],[84,373],[81,369],[82,363],[79,360],[79,350],[76,348],[76,332],[70,325],[71,280],[65,275],[60,249],[62,246],[62,227],[53,199],[54,191],[52,189],[49,168],[46,155],[30,138],[-260,-320]],"m":5985},"metro":{"legs":[{"t":"w","p":[[603,860],[594,862],[591,859],[584,859],[582,854],[619,816],[630,815],[633,813],[632,801]],"m":354},{"t":"r","l":"8","s":[[632,801,"La Tour-Maubourg","tour"],[681,679,"Invalides","invalides"],[873,537,"Concorde",null]]},{"t":"r","l":"1","s":[[873,537,"Concorde",null],[714,471,"Clemenceau","clemenceau"],[621,429,"F. D. Roosevelt",null],[427,330,"George V",null],[294,267,"Charles de Gaulle–Étoile",null],[181,201,"Argentine",null],[11,135,"Porte Maillot",null]]},{"t":"x","p":[[11,135],[-260,-320]],"label":"Аэробус A01 → аэропорт Бове"}],"min":null,"wm":354}},"disney":{"walk":{"p":[[603,860],[594,862],[591,859],[584,859],[582,854],[619,816],[630,815],[633,813],[632,801]],"m":354,"far":1},"taxi":{"p":[[603,860],[600,860],[594,866],[593,877],[586,883],[577,898],[571,914],[577,917],[592,917],[595,920],[617,920],[624,925],[624,940],[608,957],[608,965],[647,1002],[674,1002],[684,996],[726,992],[868,991],[876,998],[899,997],[902,994],[907,996],[912,994],[921,996],[927,994],[997,993],[1003,987],[1016,992],[1027,992],[1048,986],[1055,979],[1061,983],[1064,978],[1069,979],[1073,975],[1084,972],[1094,972],[1099,968],[1104,967],[1109,972],[1117,972],[1125,964],[1136,961],[1151,961],[1154,959],[1174,958],[1186,955],[1197,945],[1215,945],[1227,947],[1244,959],[1266,964],[1270,968],[1278,968],[1286,975],[1311,981],[1315,985],[1326,987],[1334,992],[1341,992],[1356,1001],[1364,1000],[1370,1005],[1375,1005],[1394,1012],[1399,1017],[1406,1017],[1409,1021],[1412,1019],[1424,1020],[1433,1027],[1438,1027],[1445,1031],[1455,1033],[1459,1036],[1463,1034],[1468,1023],[1475,1019],[1483,1028],[1483,1033],[1491,1036],[1494,1046],[1497,1050],[1507,1050],[1511,1057],[1519,1060],[1528,1060],[1531,1062],[1676,1065],[1699,1049],[1721,1046],[1739,1032],[1755,1025],[1768,1024],[1779,1017],[1788,1017],[1799,1028],[1807,1041],[1811,1039],[1816,1045],[1822,1061],[1831,1067],[1829,1071],[1831,1076],[1836,1081],[1837,1090],[1841,1091],[1849,1098],[1848,1123],[1851,1129],[1866,1145],[1869,1151],[1884,1163],[1885,1173],[1897,1187],[1903,1189],[1907,1198],[1929,1213],[1930,1218],[1938,1225],[1938,1236],[1948,1246],[1949,1252],[1957,1260],[2008,1262],[2504,1382]],"m":7941},"metro":{"legs":[{"t":"w","p":[[603,860],[594,862],[591,859],[584,859],[582,854],[619,816],[630,815],[633,813],[632,801]],"m":354},{"t":"r","l":"8","s":[[632,801,"La Tour-Maubourg","tour"],[681,679,"Invalides","invalides"],[873,537,"Concorde",null]]},{"t":"r","l":"1","s":[[873,537,"Concorde",null],[1059,574,"Tuileries","tuileries"],[1211,656,"Palais Royal–Louvre",null],[1311,689,"Louvre-Rivoli",null],[1441,768,"Châtelet","chatelet"],[1545,818,"Hôtel de Ville","hdv"],[1750,877,"Saint-Paul",null],[1925,950,"Bastille",null],[2049,1240,"Gare de Lyon",null]]},{"t":"x","p":[[2049,1240],[2504,1382]],"label":"RER A → Диснейленд"}],"min":null,"wm":354},"metroAlt":{"legs":[{"t":"w","p":[[603,860],[594,862],[591,859],[584,859],[582,854],[619,816],[630,815],[633,813],[632,801]],"m":354},{"t":"r","l":"8","s":[[632,801,"La Tour-Maubourg","tour"],[681,679,"Invalides","invalides"],[873,537,"Concorde",null]]},{"t":"r","l":"1","s":[[873,537,"Concorde",null],[1059,574,"Tuileries","tuileries"],[1211,656,"Palais Royal–Louvre",null],[1311,689,"Louvre-Rivoli",null],[1441,768,"Châtelet","chatelet"]]},{"t":"x","p":[[1441,768],[2504,1382]],"label":"RER A → Диснейленд"}],"min":null,"wm":354}}};let mode='walk';
+const LC={'1':'#f2c200','4':'#bb4a9b','6':'#6eca97','7':'#f59cbd','8':'#cf9ad3','10':'#c9910d','12':'#00814f','2':'#003ca6','3':'#837902','9':'#b6bd00','13':'#98d4e2','14':'#662483'};
+const NM={invalides:'Станция Invalides закрыта, а до Дома инвалидов 6 минут пешком — метро не нужно.',orsay:'RER C от Invalides закрыт, удобного метро нет — показан пеший путь.',cler:'Метро не нужно — это соседний квартал (3 минуты пешком).'};
+const ZP=Object.fromEntries(ZONES.map(z=>[z.id,z.poly.map(a=>{const q=PX(...a);return[q[1],q[0]]})]));
+const POI=()=>POIS.find(x=>x.id===act);
+const mroute=p=>{if(dyn(p))return dynFor(p)&&DYN.metro?{legs:DYN.metro,min:DYN.mmin}:null;const r=R[p.id];return p.id==='disney'&&S.m.chatelet==='open'?r.metroAlt:r.metro};
+const modeLegs=(p,m=mode)=>{if(dyn(p))return dynFor(p)?(m==='metro'?(mroute(p)?mroute(p).legs:DYN.walk):DYN[m])||[]:[];const r=R[p.id];if(m==='taxi')return[{t:'c',p:r.taxi.p}];if(m==='metro'&&mroute(p))return mroute(p).legs;return[{t:'w',p:r.walk.p}]};
+const allPts=(p,m)=>modeLegs(p,m).flatMap(l=>l.p||l.s.map(s=>[s[0],s[1]]));
+const dstr=a=>'M'+a.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join('L');
+const pip=(a,poly)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[yi,xi]=poly[i],[yj,xj]=poly[j];if((yi>a[0])!==(yj>a[0])&&a[1]<(xj-xi)*(a[0]-yi)/(yj-yi)+xi)c=!c}return c};
+function routeStatus(p,m){const a=allPts(p,m),s=[];a.forEach((q,i)=>{s.push(q);if(i)s.push([(q[0]+a[i-1][0])/2,(q[1]+a[i-1][1])/2])});let w='open';
+ for(const z of ZONES){if(z.id==='chevert'||S.z[z.id]==='open')continue;if(s.some(q=>pip([q[1],q[0]],ZP[z.id]))){if(S.z[z.id]==='closed')return'closed';w='caution'}}return w}
+const SC={open:['Путь свободен','#0e9f6e'],caution:['Досмотры на пути','#d98a00'],closed:['Перекрыто на пути','#d7263d']};
+/* ---------- онлайн-карта (Leaflet) ---------- */
+const HOTEL=N.H,REAL={bva:[49.4544,2.1128],disney:[48.8674,2.7836]};
+const map=L.map('map',{zoomControl:false,zoomSnap:.5,maxZoom:19}).setView([48.8566,2.3250],14);
+map.attributionControl.setPrefix(false);
+const TP=[{n:'Esri',u:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',o:{maxZoom:19}},{n:'Carto',u:'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',o:{subdomains:'abcd',maxZoom:20}},{n:'OSM France',u:'https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',o:{subdomains:'abc',maxZoom:20}}];
+let tpi=0,tbase=null,terr=0;
+function mountTiles(i){tpi=((i%TP.length)+TP.length)%TP.length;const t=TP[tpi];if(tbase)map.removeLayer(tbase);terr=0;
+ tbase=L.tileLayer(t.u,t.o).on('tileerror',()=>{if(++terr>=4){terr=0;if(tpi<TP.length-1)mountTiles(tpi+1);else toast('Тайлы карты не загружаются — проверьте интернет.')}}).addTo(map);
+ tbase.bringToBack();$('zb').textContent=t.n}
+const zc=()=>{const z=map.getZoom();$('map').dataset.z=z<14?'lo':z<16?'mid':'hi'};map.on('zoomend',zc);zc();
+const Gnet=L.layerGroup().addTo(map),Gz=L.layerGroup().addTo(map),Gr=L.layerGroup().addTo(map),Gm=L.layerGroup().addTo(map),Gp=L.layerGroup().addTo(map),Ga=L.layerGroup().addTo(map),Gh=L.layerGroup().addTo(map),Gme=L.layerGroup().addTo(map);
+const Grf=L.layerGroup().addTo(Gr),Gac=L.layerGroup().addTo(Gr),Gtr=L.layerGroup().addTo(Gr),Gmv=L.layerGroup().addTo(Gr);
+const ic=h=>L.divIcon({className:'',html:`<div class="ic">${h}</div>`,iconSize:[0,0]});
+function mkr(g,ll,h,fn,z){const m=L.marker(ll,{icon:ic(h),zIndexOffset:z||0,keyboard:false}).addTo(g);if(fn)m.on('click',e=>{L.DomEvent.stopPropagation(e);fn()});return m}
+function legPts(l,p){const a=l.t==='r'?l.s.map(q=>[q[0],q[1]]):l.p,r=a.map(q=>LL(q[0],q[1]));if(REAL[p.id]&&(l.t==='x'||l.t==='c'))r[r.length-1]=REAL[p.id];return r}
+function drawStatic(){Gz.clearLayers();Grf.clearLayers();
+ ZONES.filter(z=>z.id!=='chevert').forEach(z=>{const st=S.z[z.id],cl=st==='closed',c=cl?'#d7263d':'#d98a00';
+  L.polygon(z.poly,{color:c,weight:3,fillColor:c,fillOpacity:st==='open'?.04:cl?.28:.18,opacity:st==='open'?.15:1,dashArray:st==='caution'?'9 6':null}).on('click',openModal).addTo(Gz);
+  const ct=z.poly.reduce((a,q)=>[a[0]+q[0]/z.poly.length,a[1]+q[1]/z.poly.length],[0,0]);
+  mkr(Gz,ct,`<div class="zl ${cl?'zc':'za'}"><b>${cl?'ПЕРЕКРЫТО':'ДОСМОТРЫ'}</b>${z.n.split(':')[0].replace(' (восток)','')}</div>`,openModal)});
+ POIS.filter(p=>R[p.id]).forEach(p=>L.polyline(R[p.id].walk.p.map(q=>LL(q[0],q[1])),{color:p.col||'#16213a',weight:2.5,opacity:.38,dashArray:'3 6',interactive:false}).addTo(Grf));drawNet()}
+function drawActive(){const p=POI();Gac.clearLayers();
+ const o=(pts,c,w,x)=>L.polyline(pts,Object.assign({color:c,weight:w,opacity:.45,lineCap:'round',lineJoin:'round',interactive:false},x||{})).addTo(Gac);
+ modeLegs(p).forEach(l=>{const pts=legPts(l,p);if(pts.length<2)return;
+  if(l.t==='r'){o(pts,'#16213a',11);o(pts,LC[l.l]||'#e2231a',6.5)}
+  else if(l.t==='w'){o(pts,'#fffbee',10);o(pts,'#0e9f6e',5.5,{dashArray:'1 10',className:'fl'})}
+  else if(l.t==='c'){o(pts,'#16213a',11);o(pts,'#f5b301',6.5)}
+  else o(pts,l.label.indexOf('RER')===0?'#e2231a':'#2563eb',5,{dashArray:'12 8',className:'fl'})})}
+function drawMarkers(){[Gm,Gp,Ga,Gh,Gme].forEach(g=>g.clearLayers());
+ METRO.forEach(m=>{const cl=S.m[m[0]]==='closed';mkr(Gm,[m[3],m[4]],`<div class="mm ${cl?'bad':'good'}">M<i>${cl?'✕':'✓'}</i></div><span class="lb lh" style="top:16px">${m[1]}</span>`,()=>focusMetro(m[0]))});
+ POIS.forEach(p=>{const a=p.id===act,r=a?'#d7263d':(p.col||'#16213a'),c=pc(p);
+  mkr(Gp,c,`<div class="pm ${a?'on':''}" style="border-color:${r}">${p.i}<i style="background:${r}">${p.n}</i></div><span class="lb lm" style="top:${a?26:22}px">${p.s}</span>`,()=>selectPOI(p.id,true),a?500:0)});
+ const p0=POI();
+ if(mode==='metro'&&mroute(p0))mroute(p0).legs.forEach(l=>{
+  if(l.t==='r'){const c=LC[l.l]||'#e2231a';l.s.forEach((q,i)=>{const e=i===0||i===l.s.length-1,cl=q[3]&&S.m[q[3]]==='closed',sz=e?16:10;
+   mkr(Ga,LL(q[0],q[1]),`<div class="sp" style="width:${sz}px;height:${sz}px;border-color:${cl?'#d7263d':c}"></div>${i===0?`<i class="lbd" style="background:${c}">${l.l}</i>`:''}<span class="lb ${e?'lm':'lh'}" style="top:${e?-34:-28}px">${q[2]}${cl?' ✕':''}</span>`,null,300)})}
+  else if(l.t==='x'){mkr(Ga,LL(l.p[0][0],l.p[0][1]),`<span class="lb lm" style="top:14px">${l.label}</span>`)}});
+ mkr(Gh,HOTEL,`<div class="hm">★</div><span class="lb" style="top:22px;font-size:12px">HOTEL LE MUGUET · 11 Rue Chevert</span>`,goHotel,600);
+ if(me){L.circle([me.lat,me.lon],{radius:me.acc,color:'#2563eb',weight:1,fillOpacity:.18,interactive:false}).addTo(Gme);L.circleMarker([me.lat,me.lon],{radius:8,color:'#fff',weight:3,fillColor:'#2563eb',fillOpacity:1,interactive:false}).addTo(Gme)}
+ applyLayers()}
+function applyLayers(){[['metro',Gm],['metro',Gnet],['zones',Gz],['routes',Gr],['pois',Gp]].forEach(([k,g])=>{layers[k]?map.addLayer(g):map.removeLayer(g)});
+ ['metro','zones','routes','pois'].forEach(k=>$('p_'+k).classList.toggle('off',!layers[k]))}
+function lay(k){layers[k]=!layers[k];applyLayers()}
+/* ---------- камера ---------- */
+let hid=false;const sheetH=()=>({min:200,mid:.46*innerHeight,full:.82*innerHeight})[sm];
+const pads=()=>({paddingTopLeft:[24,hid?24:124],paddingBottomRight:[64,(hid?0:sheetH())+16]});
+function focusAt(ll,z){const t=hid?20:120,b=innerHeight-(hid?0:sheetH())-8;map.setView(ll,z,{animate:false});map.panBy([0,innerHeight/2-(t+b)/2],{animate:false})}
+const zoomBy=f=>f>1?map.zoomIn():map.zoomOut();
+function fitLL(a){map.fitBounds(L.latLngBounds(a),Object.assign({maxZoom:17},pads()))}
+function fitRoute(p,m){fitLL(modeLegs(p,m).flatMap(l=>legPts(l,p)))}
+const goHotel=()=>focusAt(HOTEL,16);
+const fitAll=()=>fitLL(POIS.filter(p=>!REAL[p.id]).map(pc).concat([HOTEL]));
+function focusMetro(id){const m=METRO.find(x=>x[0]===id);tab('m');setSheet('mid');focusAt([m[3],m[4]],16)}
+/* ---------- метро: больше линий + маршрут от любой точки ---------- */
+const IDN={'Invalides':'invalides','Varenne':'varenne','Saint-François-Xavier':'sfx','Assemblée Nationale':'assemblee','Solférino':'solferino','Champs-Élysées–Clemenceau':'clemenceau','Tuileries':'tuileries','Châtelet':'chatelet','Hôtel de Ville':'hdv','Cité':'cite','École Militaire':'ecole','La Tour-Maubourg':'tour'};
+const LD={
+'1':'La Défense:48.8919,2.2381;Pont de Neuilly:48.8855,2.2584;Les Sablons:48.8813,2.2721;Porte Maillot:48.8780,2.2830;Argentine:48.8758,2.2897;Charles de Gaulle–Étoile:48.8738,2.2950;George V:48.8723,2.3008;Franklin D. Roosevelt:48.8688,2.3098;Champs-Élysées–Clemenceau:48.8676,2.3140;Concorde:48.8656,2.3212;Tuileries:48.8645,2.3296;Palais Royal–Louvre:48.8626,2.3364;Louvre–Rivoli:48.8608,2.3410;Châtelet:48.8586,2.3469;Hôtel de Ville:48.8571,2.3516;Saint-Paul:48.8550,2.3607;Bastille:48.8531,2.3692;Gare de Lyon:48.8443,2.3744;Nation:48.8483,2.3959',
+'2':'Porte Dauphine:48.8714,2.2765;Ternes:48.8786,2.2981;Monceau:48.8806,2.3092;Villiers:48.8814,2.3157;Place de Clichy:48.8836,2.3274;Pigalle:48.8820,2.3378;Anvers:48.8828,2.3441;Barbès–Rochechouart:48.8838,2.3499;Stalingrad:48.8841,2.3657;Belleville:48.8723,2.3769;Père Lachaise:48.8630,2.3874;Nation:48.8483,2.3959',
+'3':'Wagram:48.8837,2.3042;Villiers:48.8814,2.3157;Saint-Lazare:48.8755,2.3254;Opéra:48.8710,2.3322;Bourse:48.8687,2.3411;Sentier:48.8675,2.3470;Arts et Métiers:48.8654,2.3566;République:48.8675,2.3634;Père Lachaise:48.8630,2.3874;Gambetta:48.8654,2.3987',
+'4':'Porte de Clignancourt:48.8975,2.3445;Barbès–Rochechouart:48.8838,2.3499;Gare du Nord:48.8809,2.3553;Gare de l’Est:48.8766,2.3584;Strasbourg–Saint-Denis:48.8695,2.3546;Les Halles:48.8624,2.3466;Châtelet:48.8586,2.3469;Cité:48.8553,2.3470;Saint-Michel:48.8533,2.3442;Odéon:48.8523,2.3388;Saint-Germain-des-Prés:48.8538,2.3335;Montparnasse–Bienvenüe:48.8425,2.3211;Denfert-Rochereau:48.8339,2.3324',
+'6':'Charles de Gaulle–Étoile:48.8738,2.2950;Trocadéro:48.8628,2.2873;Passy:48.8575,2.2858;Bir-Hakeim:48.8541,2.2895;Dupleix:48.8510,2.2936;La Motte-Picquet–Grenelle:48.8490,2.2986;Pasteur:48.8429,2.3125;Montparnasse–Bienvenüe:48.8425,2.3211;Denfert-Rochereau:48.8339,2.3324;Place d’Italie:48.8312,2.3555;Nation:48.8483,2.3959',
+'7':'Chaussée d’Antin–La Fayette:48.8731,2.3339;Opéra:48.8710,2.3322;Palais Royal–Louvre:48.8626,2.3364;Châtelet:48.8586,2.3469;Pont Marie:48.8533,2.3577;Jussieu:48.8463,2.3548;Place d’Italie:48.8312,2.3555;Gare du Nord:48.8809,2.3553',
+'8':'Balard:48.8366,2.2784;La Motte-Picquet–Grenelle:48.8490,2.2986;École Militaire:48.8549,2.3062;La Tour-Maubourg:48.8576,2.3103;Invalides:48.8613,2.3125;Concorde:48.8656,2.3212;Madeleine:48.8700,2.3245;Opéra:48.8710,2.3322;Richelieu–Drouot:48.8717,2.3385;Strasbourg–Saint-Denis:48.8695,2.3546;République:48.8675,2.3634;Bastille:48.8531,2.3692;Reuilly–Diderot:48.8472,2.3860',
+'9':'Trocadéro:48.8628,2.2873;Alma–Marceau:48.8645,2.3009;Franklin D. Roosevelt:48.8688,2.3098;Miromesnil:48.8736,2.3150;Havre-Caumartin:48.8734,2.3282;Richelieu–Drouot:48.8717,2.3385;Strasbourg–Saint-Denis:48.8695,2.3546;République:48.8675,2.3634;Oberkampf:48.8648,2.3685;Voltaire:48.8573,2.3799;Nation:48.8483,2.3959',
+'10':'Ségur:48.8473,2.3068;Duroc:48.8470,2.3165;Sèvres–Babylone:48.8512,2.3263;Mabillon:48.8527,2.3351;Odéon:48.8523,2.3388;Cluny–La Sorbonne:48.8510,2.3446;Jussieu:48.8463,2.3548;Gare d’Austerlitz:48.8423,2.3647',
+'12':'Abbesses:48.8845,2.3385;Pigalle:48.8820,2.3378;Saint-Lazare:48.8755,2.3254;Madeleine:48.8700,2.3245;Concorde:48.8656,2.3212;Assemblée Nationale:48.8620,2.3205;Solférino:48.8586,2.3232;Sèvres–Babylone:48.8512,2.3263;Rennes:48.8486,2.3282;Montparnasse–Bienvenüe:48.8425,2.3211',
+'13':'Place de Clichy:48.8836,2.3274;Saint-Lazare:48.8755,2.3254;Miromesnil:48.8736,2.3150;Champs-Élysées–Clemenceau:48.8676,2.3140;Invalides:48.8613,2.3125;Varenne:48.8571,2.3149;Saint-François-Xavier:48.8514,2.3164;Duroc:48.8470,2.3165;Montparnasse–Bienvenüe:48.8425,2.3211',
+'14':'Saint-Lazare:48.8755,2.3254;Madeleine:48.8700,2.3245;Pyramides:48.8656,2.3347;Châtelet:48.8586,2.3469;Gare de Lyon:48.8443,2.3744'};
+const LINES={},NET={};
+Object.entries(LD).forEach(([c,t])=>{LINES[c]=t.split(';').map(x=>{const i=x.lastIndexOf(':'),q=x.slice(i+1).split(',');const o={n:x.slice(0,i),lat:+q[0],lng:+q[1]};(NET[o.n]=NET[o.n]||{lat:o.lat,lng:o.lng,lines:new Set()}).lines.add(c);return o})});
+const closedSt=n=>{const id=IDN[n];return !!id&&S.m[id]==='closed'};
+function drawNet(){Gnet.clearLayers();for(const c in LINES)L.polyline(LINES[c].map(x=>[x.lat,x.lng]),{color:LC[c]||'#888',weight:3.5,opacity:.7,interactive:false}).addTo(Gnet);
+ for(const n in NET){const o=NET[n],cl=closedSt(n);L.circleMarker([o.lat,o.lng],{radius:3.5,color:cl?'#d7263d':'#16213a',weight:1.5,fillColor:'#fff',fillOpacity:1}).bindTooltip(n+' · M'+[...o.lines].join(' M')+(cl?' ✕ закрыта':'')).addTo(Gnet)}}
+function netRoute(A,B){
+ const near=ll=>{let b=null,bd=1e9;for(const n in NET){if(closedSt(n))continue;const d=hav(ll,[NET[n].lat,NET[n].lng]);if(d<bd){bd=d;b=n}}return[b,bd]};
+ const[s0,d0]=near(A),[s1,d1]=near(B);if(!s0||s0===s1)return null;
+ const dist=new Map(),prev=new Map(),done=new Set(),K=(n,l)=>n+'|'+l,ll=n=>[NET[n].lat,NET[n].lng];
+ NET[s0].lines.forEach(l=>dist.set(K(s0,l),0));let end=null;
+ while(!end){let cur=null,cd=1e9;dist.forEach((v,k)=>{if(!done.has(k)&&v<cd){cd=v;cur=k}});if(!cur)break;done.add(cur);
+  const[n,l]=cur.split('|');if(n===s1){end=cur;break}
+  const arr=LINES[l],i=arr.findIndex(x=>x.n===n);
+  [i-1,i+1].forEach(j=>{if(j<0||j>=arr.length)return;const m=arr[j].n,c=cd+.8+hav(ll(n),ll(m))/1000*1.5,k=K(m,l);if(c<(dist.get(k)??1e9)){dist.set(k,c);prev.set(k,cur)}});
+  if(!closedSt(n))NET[n].lines.forEach(l2=>{if(l2!==l){const k=K(n,l2),c=cd+4;if(c<(dist.get(k)??1e9)){dist.set(k,c);prev.set(k,cur)}}})}
+ if(!end)return null;
+ const path=[];for(let c=end;c;c=prev.get(c))path.unshift(c.split('|'));
+ const legs=[{t:'w',p:[PX(A[0],A[1]),PX(...ll(s0))],m:Math.round(d0*1.3)}];let cur=null;
+ path.forEach(([n,l])=>{if(!cur||cur.l!==l){cur={t:'r',l,s:[]};legs.push(cur)}cur.s.push(n)});
+ legs.forEach(l=>{if(l.t==='r')l.s=l.s.map(n=>{const q=PX(...ll(n));return[q[0],q[1],n,IDN[n]||null]})});
+ const rl=legs.filter(l=>l.t==='r'&&l.s.length>1);legs.splice(0,legs.length,legs[0],...rl,{t:'w',p:[PX(...ll(s1)),PX(B[0],B[1])],m:Math.round(d1*1.3)});
+ return{legs,min:Math.round(dist.get(end)+(d0+d1)*1.3/75)}}
+/* ---------- маршрут от любой точки ---------- */
+const pc=p=>p.c||REAL[p.id]||N[p.p[p.p.length-1]];
+const dyn=p=>!!p.dyn||(origin==='me'&&!!me),dynFor=p=>!!DYN&&DYN.id===p.id;
+const OC=new Map(),gT=m=>Math.max(1,Math.round(m))+' мин',fKm=km=>km.toFixed(1).replace('.',',')+' км';
+async function osrm(kind,A,B){const key=kind+A.map(x=>x.toFixed(4))+B.map(x=>x.toFixed(4));if(OC.has(key))return OC.get(key);
+ let r;try{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);
+  const j=await(await fetch(`https://routing.openstreetmap.de/routed-${kind}/route/v1/driving/${A[1]},${A[0]};${B[1]},${B[0]}?overview=full&geometries=geojson`,{signal:c.signal})).json();clearTimeout(t);
+  const x=j.routes[0];r={pts:x.geometry.coordinates.map(q=>[q[1],q[0]]),km:x.distance/1000,min:x.duration/60}}
+ catch(e){const km=hav(A,B)*1.3/1000;r={pts:[A,B],km,min:kind==='foot'?km*13:km*2.5+3}}
+ OC.set(key,r);return r}
+async function selectDyn(id,fit){const p=POI(),A=origin==='me'&&me?[me.lat,me.lon]:HOTEL,B=pc(p),key=++dynSeq;$('sel').value=id;
+ DYN={id,key};$('mdet').innerHTML=`<b>${p.i} ${p.t}</b><p>Строю маршрут…</p>`;
+ const[w,t]=await Promise.all([osrm('foot',A,B),osrm('car',A,B)]);if(!DYN||DYN.key!==key)return;
+ const mt=netRoute(A,B),px=a=>a.map(q=>PX(q[0],q[1]));
+ Object.assign(DYN,{walk:[{t:'w',p:px(w.pts)}],taxi:[{t:'c',p:px(t.pts)}],metro:mt&&mt.legs,mmin:mt&&mt.min});
+ const est=4.4+1.35*t.km,lo=Math.max(8,Math.floor(est*.9)),fare=`${lo}–${Math.max(lo+3,Math.ceil(est*1.25))} €`,far=w.km>15;
+ const info={walk:[far?'—':gT(w.min),'0 €'],metro:[mt?gT(mt.min):'—',mt?'2,55 €':'—'],taxi:[gT(t.min),fare]};
+ $('modes').innerHTML=[['walk','🚶','Пешком'],['metro','Ⓜ','Метро'],['taxi','🚕','Такси']].map(k=>`<button class="${k[0]===mode?'on':''}" onclick="setMode('${k[0]}')"><span>${k[1]} ${k[2]}</span><b>${info[k[0]][0]}</b><small>${info[k[0]][1]}</small></button>`).join('');
+ const who=origin==='me'&&me?'вас':'отеля',st=[];
+ if(mode==='walk')st.push(far?'⚠ Пешком слишком далеко.':`🚶 ${fKm(w.km)} · около ${gT(w.min)} от ${who}.`);
+ else if(mode==='taxi')st.push(`🚕 ${fKm(t.km)} · около ${gT(t.min)} · ${fare}.`);
+ else if(!mt)st.push('Метро не нужно или нет подходящей открытой станции — идите пешком.');
+ else mt.legs.forEach(l=>{if(l.t==='w')st.push(`🚶 Пешком ${gT((l.m||plen(legPts(l,p)))/75)}`);else{const a=l.s[0],b=l.s[l.s.length-1];st.push(`Ⓜ Линия ${l.l}: ${a[2]} → ${b[2]}, ${l.s.length-1} ост.`)}});
+ const rs=routeStatus(p,mode);if(rs!=='open')st.push(rs==='closed'?'⚠ Путь идёт через перекрытую зону — проверьте обход.':'⚠ На пути возможны досмотры.');
+ const pl=$('pst');pl.textContent=SC[rs][0];pl.style.background=SC[rs][1];
+ $('mdet').innerHTML=`<b>${p.i} ${p.t}</b>${p.g?`<p style="margin:6px 0 0;opacity:.9">ℹ️ ${p.g}</p>`:''}<ul class="steps">${st.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+ drawActive();drawMarkers();updRem();if(fit){tab('r');setSheet('mid');fitRoute(p,mode)}startAnim()}
+const oUI=()=>{$('oH').classList.toggle('on',origin==='hotel');$('oM').classList.toggle('on',origin==='me')};
+function setOrigin(o){origin=o;lastO=null;oUI();
+ if(o==='me'&&!me){toast('Определяю местоположение… разрешите доступ к геолокации.');if(watch===null)gps();return}
+ selectPOI(act,true);if(o==='me')lastO=[me.lat,me.lon]}
+/* ---------- выбор места ---------- */
+function setMode(m){mode=m;selectPOI(act,false);fitRoute(POI(),mode)}
+function selectPOI(id,fit){act=id;if(dyn(POI()))return selectDyn(id,fit);const p=POI(),r=R[id],mr=mroute(p);$('sel').value=id;
+ const km=m=>(m/1000).toFixed(1).replace('.',',')+' км',wm=r.walk.m,wmin=Math.max(1,Math.round(wm/75)),dis=id==='disney';
+ const mt=mr?(mr.min?mr.min+' мин':(dis?(S.m.chatelet==='open'?'45–55 мин':'58–70 мин'):p.tr[1])):'—',mp=mr?(mr.min?'2,55 €':p.tr[2]):'—';
+ const info={walk:[r.walk.far?'—':wmin+' мин','0 €'],metro:[mt,mp],taxi:[p.tx[0],p.tx[1]]};
+ $('modes').innerHTML=[['walk','🚶','Пешком'],['metro','Ⓜ','Метро'],['taxi','🚕','Такси']].map(k=>`<button class="${k[0]===mode?'on':''}" onclick="setMode('${k[0]}')"><span>${k[1]} ${k[2]}</span><b>${info[k[0]][0]}</b><small>${info[k[0]][1]}</small></button>`).join('');
+ const rs=routeStatus(p,mode),warn=[],st=[];
+ if(mode==='walk'){st.push(r.walk.far?`⚠ Пешком слишком далеко (${km(wm)} до метро — показан путь до La Tour-Maubourg).`:`🚶 ${p.steps}`);if(!r.walk.far)st.push(`Дистанция по улицам карты: ${km(wm)}, около ${wmin} мин.`)}
+ else if(mode==='taxi'){st.push(`🚕 ${km(r.taxi.m)} по магистралям карты.`);st.push(`Время: ${p.tx[0]} · Цена: ${p.tx[1]}.`)}
+ else if(!mr){st.push(NM[id]||'Метро не подходит.')}
+ else{const L2=mr.legs;L2.forEach((l,i)=>{const nx=L2[i+1];
+  if(l.t==='w')st.push(`🚶 Пешком до ${nx&&nx.t==='r'?nx.s[0][2]:p.s}: ${Math.max(1,Math.round(l.m/75))} мин (${l.m} м)`);
+  else if(l.t==='r'){const a=l.s[0],b=l.s[l.s.length-1];st.push(`Ⓜ Линия ${l.l}: ${a[2]} → ${b[2]}, ${l.s.length-1} ост.`);[a,b].forEach(q=>{if(q[3]&&S.m[q[3]]==='closed')warn.push(`Станция ${q[2]} закрыта — нужен обход.`)});
+   l.s.slice(1,-1).forEach(q=>{if(q[3]&&S.m[q[3]]==='closed')st.push(`   поезд проезжает ${q[2]} без остановки`)})}
+  else st.push('➜ '+l.label)});
+  if(mr.min&&!r.walk.far&&mr.min>=wmin)st.push(`💡 Пешком быстрее: ${wmin} мин против ${mr.min} мин на метро.`)}
+ if(rs!=='open')st.push(rs==='closed'?'⚠ Путь идёт через перекрытую зону.':'⚠ На пути возможны досмотры.');
+ const pl=$('pst');if(warn.length){pl.textContent='Есть проблемы';pl.style.background='#d7263d'}else{pl.textContent=SC[rs][0];pl.style.background=SC[rs][1]}
+ $('mdet').innerHTML=`<b>${p.i} ${p.t}</b>${p.g?`<p style="margin:6px 0 0;opacity:.9">ℹ️ ${p.g}</p>`:''}<ul class="steps">${st.map(x=>`<li>${x}</li>`).join('')}${warn.map(x=>`<li class="warn">⚠ ${x}</li>`).join('')}</ul>`;
+ drawActive();drawMarkers();updRem();if(fit){tab('r');setSheet('mid');fitRoute(p,mode)}startAnim()}
+function updRem(){const p=POIS.find(x=>x.id===act);$('rem').textContent=me?(()=>{const dd=hav([me.lat,me.lon],pc(p));return dd>5e4?'Вы вне карты Парижа — GPS-подсказки недоступны.':`До цели от вас: ${Math.round(dd)} м (~${Math.round(dd*1.2/75)} мин пешком)`})():''}
+/* ---------- панели ---------- */
+function drawLists(){
+ const hh=N.H,near=METRO.filter(m=>S.m[m[0]]==='open').map(m=>[m,hav(hh,[m[3],m[4]])]).sort((a,b)=>a[1]-b[1]);
+ $('v_m').innerHTML=`<div class="card" style="display:block"><b>Ближайшая открытая станция:</b><p>${near.length?near.map(a=>a[0][1]+' — '+Math.round(a[1])+' м').slice(0,2).join(' · '):'Нет открытых станций рядом — пользуйтесь наземным транспортом.'}</p></div>`+METRO.map(m=>{const cl=S.m[m[0]]==='closed';return `<div class="card" onclick="focusMetro('${m[0]}')" style="border-color:${cl?'#d7263d':'#0e9f6e'}"><div><h4>Ⓜ ${m[1]}</h4><p>${m[6]}</p></div><span class="tag">${m[2]}</span></div>`}).join('');
+ $('v_p').innerHTML=POIS.map(p=>`<div class="card" onclick="selectPOI('${p.id}',true)"><div><h4>${p.i} ${p.n}. ${p.t}</h4><p>${p.dyn?p.g.slice(0,70)+'…':`🚶 ${Math.round(R[p.id].walk.m/75)} мин · 🚕 ${p.tx[0]}`}</p></div><span class="tag" style="background:${SC[routeStatus(p)][1]}">Идти</span></div>`).join('');
+ $('sel').innerHTML=POIS.map(p=>`<option value="${p.id}">${p.n}. ${p.t}</option>`).join('');$('sel').value=act}
+function tab(k){$('modes').classList.toggle('hide',k!=='r');$('abar').classList.toggle('hide',k!=='r');['r','m','p'].forEach(x=>{$('t_'+x).classList.toggle('on',x===k);$('v_'+x).classList.toggle('hide',x!==k)})}
+let sm='mid';function setSheet(m){sm=m;hid=false;$('showSheet').style.display='none';$('hud').style.display='';const s=$('sheet');s.style.transform='';s.style.height={min:'200px',mid:'46vh',full:'82vh'}[m];s.style.height={min:'200px',mid:'46dvh',full:'82dvh'}[m];layout();setTimeout(layout,300)}
+function layout(){const c=$('ctl'),sh=hid?0:sheetH();c.style.bottom=(sh+12)+'px';c.style.maxHeight=Math.max(130,innerHeight-sh-150)+'px';map.invalidateSize()}
+const cycle=()=>setSheet(sm==='mid'?'full':sm==='full'?'min':'mid');
+function toggleSheet(){hid=!hid;$('sheet').style.transform=hid?'translateY(110%)':'';$('hud').style.display=hid?'none':'';$('showSheet').style.display=hid?'block':'none';layout()}
+/* ---------- статусы ---------- */
+function openModal(){$('mh').value=S.hl;
+ $('mz').innerHTML=ZONES.map(z=>`<div class="row"><span>${z.n}</span><select onchange="S.z['${z.id}']=this.value">${[['open','Открыто'],['caution','Ограничено'],['closed','Перекрыто']].map(o=>`<option value="${o[0]}" ${S.z[z.id]===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></div>`).join('');
+ $('mm').innerHTML=METRO.map(m=>`<div class="row"><span>Ⓜ ${m[1]}</span><select onchange="S.m['${m[0]}']=this.value">${[['open','Открыто'],['closed','Закрыто']].map(o=>`<option value="${o[0]}" ${S.m[m[0]]===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></div>`).join('');
+ $('modal').classList.add('on')}
+const closeModal=()=>$('modal').classList.remove('on');
+function saveModal(){S.hl=$('mh').value.trim()||S.hl;save();closeModal();refresh()}
+function resetS(){S=DEF();save();closeModal();refresh()}
+function refresh(){$('hl').textContent=S.hl;$('cm').textContent=Object.values(S.m).filter(v=>v==='closed').length;drawStatic();drawLists();selectPOI(act,false)}
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3500)}
+/* ---------- GPS ---------- */
+function gps(){if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null;me=null;gps.f=0;origin='hotel';lastO=null;oUI();$('gpsb').classList.remove('on');drawMarkers();updRem();return}
+ if(!navigator.geolocation)return toast('GPS недоступен в этом браузере.');
+ watch=navigator.geolocation.watchPosition(p=>{me={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy||30};$('gpsb').classList.add('on');drawMarkers();updRem();if(!gps.f){gps.f=1;map.setView([me.lat,me.lon],16)}if(origin==='me'&&(!lastO||hav(lastO,[me.lat,me.lon])>80)){const f=!lastO;lastO=[me.lat,me.lon];selectPOI(act,f)}},()=>{toast('Нет доступа к геолокации. Разрешите её в настройках браузера.');watch=null},{enableHighAccuracy:true,maximumAge:3000})}
+/* ---------- анимация движения ---------- */
+const IC={w:'🚶',c:'🚕',r:'🚇',rer:'🚆',bus:'🚌'};
+let AN=null,spd=1,follow=false,mvm=null;
+const plen=a=>{let s=0;for(let i=1;i<a.length;i++)s+=hav(a[i-1],a[i]);return s};
+function along(a,d){for(let i=1;i<a.length;i++){const l=hav(a[i-1],a[i]);if(d<=l||i===a.length-1){const t=l?Math.min(1,d/l):1;return{p:[a[i-1][0]+(a[i][0]-a[i-1][0])*t,a[i-1][1]+(a[i][1]-a[i-1][1])*t],i:i-1}}d-=l}return{p:a[0],i:0}}
+function segsOf(p){return modeLegs(p).map(l=>{const pts=legPts(l,p);
+ if(l.t==='r')return{pts,ic:IC.r,col:LC[l.l]||'#e2231a'};
+ if(l.t==='c')return{pts,ic:IC.c,col:'#f5b301'};
+ if(l.t==='x'){const rer=l.label.indexOf('RER')===0;return{pts,ic:rer?IC.rer:IC.bus,col:rer?'#e2231a':'#2563eb'}}
+ return{pts,ic:IC.w,col:'#0e9f6e'}}).filter(x=>x.pts.length>1)}
+function setAbtn(){$('aPlay').textContent=!AN||AN.done||AN.paused?'▶':'⏸'}
+function stopAnim(){if(AN)cancelAnimationFrame(AN.raf);AN=null}
+function startAnim(){stopAnim();Gtr.clearLayers();Gmv.clearLayers();mvm=null;const segs=segsOf(POI());if(!segs.length)return;
+ const trails=segs.map(x=>L.polyline([],{color:x.col,weight:8,opacity:1,lineCap:'round',lineJoin:'round',interactive:false}).addTo(Gtr));
+ mvm=L.marker(segs[0].pts[0],{icon:L.divIcon({className:'mover',html:'<span id="mvt"></span>',iconSize:[34,34],iconAnchor:[17,17]}),interactive:false,keyboard:false,zIndexOffset:2000}).addTo(Gmv);
+ $('mvt').textContent=segs[0].ic;
+ const lens=segs.map(x=>plen(x.pts)),tot=lens.reduce((a,b)=>a+b,0)||1,K={walk:6,metro:3,taxi:2.5}[mode]||5;
+ AN={segs,lens,tot,trails,el:0,dur:Math.min(20000,Math.max(7000,tot*K)),last:performance.now(),paused:false,done:false,seg:0,pos:segs[0].pts[0]};
+ $('aprog').style.width='0';setAbtn();AN.raf=requestAnimationFrame(tick)}
+function tick(now){const a=AN;if(!a)return;
+ if(!a.paused)a.el+=Math.min(100,now-a.last)*spd;a.last=now;
+ const t=Math.min(1,a.el/a.dur);let d=t*a.tot,i=0;
+ while(i<a.segs.length-1&&d>a.lens[i]){d-=a.lens[i];i++}
+ const s=a.segs[i],r=along(s.pts,d);
+ a.trails.forEach((el,k)=>{if(k<i)el.setLatLngs(a.segs[k].pts);else if(k===i)el.setLatLngs(s.pts.slice(0,r.i+1).concat([r.p]))});
+ a.pos=r.p;mvm.setLatLng(r.p);if(i!==a.seg){a.seg=i;$('mvt').textContent=s.ic}
+ if(follow&&!a.paused)map.panTo(r.p,{animate:false});
+ $('aprog').style.width=(t*100)+'%';
+ if(t>=1){a.done=true;$('mvt').textContent='📍';setAbtn();return}
+ a.raf=requestAnimationFrame(tick)}
+function aPlay(){if(!AN||AN.done){startAnim();return}AN.paused=!AN.paused;AN.last=performance.now();setAbtn()}
+function aSpd(){spd=spd===1?2:spd===2?4:1;$('aSpd').textContent=spd+'×'}
+function setFollow(v){follow=v;$('aFol').classList.toggle('on',v);if(v){if(map.getZoom()<16)map.setZoom(16,{animate:false});if(AN&&AN.pos)map.panTo(AN.pos,{animate:false})}}
+map.on('dragstart',()=>{if(follow)setFollow(false)});
+addEventListener('resize',()=>{map.invalidateSize();layout()});
+/* ---------- старт ---------- */
+['metro','zones','routes','pois'].forEach(k=>layers[k]=1);
+mountTiles(0);refresh();tab('r');setSheet('mid');goHotel();
+(()=>{const g=document.querySelector('.grip');let y0=null;g.addEventListener('pointerdown',e=>{y0=e.clientY});g.addEventListener('pointerup',e=>{if(y0===null)return;const d=e.clientY-y0;y0=null;if(Math.abs(d)>25)setSheet(d<0?(sm==='min'?'mid':'full'):(sm==='full'?'mid':'min'));else cycle()})})();
+</script></body></html>
