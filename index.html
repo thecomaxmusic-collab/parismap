@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="UTF-8">
 <meta name="theme-color" content="#16213a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Париж — персональная карта</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
 :root{--ink:#16213a;--ink2:#22305a;--paper:#f6f1e4;--red:#d7263d;--grn:#0e9f6e;--amb:#d98a00;--blu:#2563eb;--vio:#7c3aed;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -99,18 +99,13 @@ html,body{font-size:14px;-webkit-text-size-adjust:100%;touch-action:manipulation
 <div id="modes" class="modes"></div>
 <div id="abar" class="abar"><button id="aPlay" onclick="aPlay()">⏸</button><button onclick="startAnim()" title="Повтор">↻</button><button id="aSpd" onclick="aSpd()" title="Скорость">1×</button><button id="aFol" onclick="setFollow(!follow)" title="Камера следует за маркером">🎥</button><div id="aprogw"><div id="aprog"></div></div><button onclick="toggleSheet()" title="Карта на весь экран">⛶</button></div>
 <div class="body">
-<div id="v_r"><div class="card blk"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>Маршрут от:</b><span id="pst" class="st"></span></div><div style="display:flex;gap:6px;margin:6px 0"><input id="hotelAddress" class="sel" style="margin:0;min-width:0;flex:1" placeholder="Введите адрес или название отеля"><button class="btn" style="padding:7px 10px" onclick="saveHotelAddress()">Найти</button></div><div class="abar" style="margin:0 0 6px"><button id="oH" onclick="setOrigin('hotel')" style="flex:1">🏨 От моего отеля</button><button id="oM" onclick="setOrigin('me')" style="flex:1">📍 От моего местоположения</button></div><div style="display:flex;justify-content:flex-end;margin:-2px 0 6px"><button onclick="clearHotelAddress()" style="border:0;background:none;color:#b9d7ff;text-decoration:underline;padding:2px 4px">Отель по умолчанию (11 Rue Chevert)</button></div><p id="rem" style="margin:0;color:#7fe0b8;font-weight:800"></p></div><div class="card blk" id="mdet"></div></div>
+<div id="v_r"><div class="card blk"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>Маршрут от:</b><span id="pst" class="st"></span></div><div style="display:flex;gap:6px;margin:6px 0"><input id="hotelAddress" class="sel" style="margin:0;min-width:0;flex:1" placeholder="Введите адрес или название отеля"><button class="btn" style="padding:7px 10px" onclick="saveHotelAddress()">Найти</button></div><div class="abar" style="margin:0 0 6px"><button id="oH" onclick="setOrigin('hotel')" style="flex:1">🏨 От моего отеля</button><button id="oM" onclick="setOrigin('me')" style="flex:1">📍 От моего местоположения</button></div><div style="display:flex;justify-content:flex-end;margin:-2px 0 6px"><button onclick="clearHotelAddress()" style="border:0;background:none;color:#b9d7ff;text-decoration:underline;padding:2px 4px">Сбросить адрес отеля</button></div><p id="rem" style="margin:0;color:#7fe0b8;font-weight:800"></p></div><div class="card blk" id="mdet"></div></div>
 <div id="v_m" class="hide"></div><div id="v_p" class="hide"></div></div></section>
 
 <div id="modal" onclick="if(event.target===this)closeModal()"><div class="in"><b style="font-size:15px">Статусы улиц и метро</b><p style="opacity:.75;margin:2px 0 10px">Маршруты и обходы пересчитываются сразу после сохранения.</p>
 <input id="mh"><div id="mz"></div><div id="mm"></div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="flex:1" onclick="saveModal()">Сохранить и пересчитать</button><button class="btn" style="background:#33437a" onclick="resetS()">Сбросить</button></div></div></div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-if(!window.L){
- document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"><\/script>');
-}
-</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 const NS='http://www.w3.org/2000/svg',$=i=>document.getElementById(i),MW=2030,MH=1282;
 /* Привязка координат к картинке: L(широта, долгота) -> пиксели карты (калибровка по Эйфелю, Арке, Лувру, Орсе, Нотр-Даму) */
@@ -189,18 +184,10 @@ function routeStatus(p,m){const a=allPts(p,m),s=[];a.forEach((q,i)=>{s.push(q);i
  for(const z of ZONES){if(z.id==='chevert'||S.z[z.id]==='open')continue;if(s.some(q=>pip([q[1],q[0]],ZP[z.id]))){if(S.z[z.id]==='closed')return'closed';w='caution'}}return w}
 const SC={open:['Путь свободен','#0e9f6e'],caution:['Досмотры на пути','#d98a00'],closed:['Перекрыто на пути','#d7263d']};
 /* ---------- онлайн-карта (Leaflet) ---------- */
-const DEFAULT_HOTEL={coords:[48.8558,2.3090],label:'Hotel Muguet (11 Rue Chevert)'};
-let HOTEL=DEFAULT_HOTEL.coords.slice(),hotelLabel=DEFAULT_HOTEL.label;
-try{
- const savedHotel=JSON.parse(localStorage.getItem('paris_custom_hotel')||'null');
- if(savedHotel&&Array.isArray(savedHotel.coords)&&savedHotel.coords.length===2&&Number.isFinite(Number(savedHotel.coords[0]))&&Number.isFinite(Number(savedHotel.coords[1]))){
-  HOTEL=[Number(savedHotel.coords[0]),Number(savedHotel.coords[1])];
-  hotelLabel=savedHotel.label||'Мой отель';
- }
-}catch(e){} const REAL={bva:[49.4544,2.1128],disney:[48.8674,2.7836]};
+let HOTEL=null,hotelLabel='';try{const savedHotel=JSON.parse(localStorage.getItem('paris_custom_hotel')||'null');if(savedHotel&&Array.isArray(savedHotel.coords)){HOTEL=savedHotel.coords;hotelLabel=savedHotel.label||''}}catch(e){} const REAL={bva:[49.4544,2.1128],disney:[48.8674,2.7836]};
 const map=L.map('map',{zoomControl:false,zoomSnap:.5,maxZoom:19}).setView([48.8566,2.3250],14);
 map.attributionControl.setPrefix(false);
-const TP=[{n:'Carto',u:'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',o:{subdomains:'abcd',maxZoom:20}},{n:'OSM',u:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',o:{maxZoom:19}},{n:'Esri',u:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',o:{maxZoom:19}}];
+const TP=[{n:'Esri',u:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',o:{maxZoom:19}},{n:'Carto',u:'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',o:{subdomains:'abcd',maxZoom:20}},{n:'OSM France',u:'https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',o:{subdomains:'abc',maxZoom:20}}];
 let tpi=0,tbase=null,terr=0;
 function mountTiles(i){tpi=((i%TP.length)+TP.length)%TP.length;const t=TP[tpi];if(tbase)map.removeLayer(tbase);terr=0;
  tbase=L.tileLayer(t.u,t.o).on('tileerror',()=>{if(++terr>=4){terr=0;if(tpi<TP.length-1)mountTiles(tpi+1);else toast('Тайлы карты не загружаются — проверьте интернет.')}}).addTo(map);
@@ -289,8 +276,7 @@ function netRoute(A,B){
  return{legs,min:Math.round(dist.get(end)+(d0+d1)*1.3/75)}}
 /* ---------- маршрут от любой точки ---------- */
 const pc=p=>p.c||REAL[p.id]||N[p.p[p.p.length-1]];
-const isCustomHotel=()=>!!HOTEL&&(Math.abs(HOTEL[0]-DEFAULT_HOTEL.coords[0])>1e-4||Math.abs(HOTEL[1]-DEFAULT_HOTEL.coords[1])>1e-4);
-const dyn=p=>!!p.dyn||(origin==='me'&&!!me)||isCustomHotel()||!['bva','disney'].includes(p.id),dynFor=p=>!!DYN&&DYN.id===p.id;
+const dyn=p=>!!p.dyn||(origin==='me'&&!!me)||!['bva','disney'].includes(p.id),dynFor=p=>!!DYN&&DYN.id===p.id;
 const OC=new Map(),gT=m=>Math.max(1,Math.round(m))+' мин',fKm=km=>km.toFixed(1).replace('.',',')+' км';
 let osrmQueue=Promise.resolve(),osrmLast=0;
 async function osrm(kind,A,B){const key=kind+A.map(x=>x.toFixed(5))+B.map(x=>x.toFixed(5));if(OC.has(key))return OC.get(key);
@@ -319,7 +305,8 @@ function renderPhotoItems(box,items){
 }
 function showGalleryPhoto(box){const x=box._photos[box._index];if(!x)return;const img=box.querySelector('.photo-current');img.src=x.thumb;img.alt=x.title;box.querySelector('.photo-open').href=x.src;box.querySelector('.photo-caption').textContent=x.title.replace(/^File:/,'');box.querySelector('.photo-count').textContent=(box._index+1)+' / '+box._photos.length}
 function galleryStep(btn,step){const box=btn.closest('.photo-gallery');if(!box||!box._photos)return;box._index=(box._index+step+box._photos.length)%box._photos.length;showGalleryPhoto(box)}
-async function selectDyn(id,fit){const p=POI(),A=origin==='me'&&me?[me.lat,me.lon]:(HOTEL||[48.8566,2.3250]),B=pc(p),key=++dynSeq;
+async function selectDyn(id,fit){const p=POI(),A=origin==='me'&&me?[me.lat,me.lon]:HOTEL,B=pc(p),key=++dynSeq;
+ if(!A){toast('Сначала выберите отель или включите GPS.');return}
  DYN={id,key};$('mdet').innerHTML=`<b>${p.i} ${p.t}</b><p>Строю маршруты по дорожной сети OpenStreetMap…</p>`;
  let w,t;try{w=await osrm('foot',A,B);t=await osrm('car',A,B)}catch(e){if(!DYN||DYN.key!==key)return;DYN={id,key,walk:[],taxi:[],metro:null};drawActive();Gtr.clearLayers();Gmv.clearLayers();$('mdet').innerHTML=`<b>${p.i} ${p.t}</b><p class="warn">Не удалось получить реальный маршрут: ${String(e.message||e)}. Линия по прямой не подставляется. Повторите запрос позже.</p>`;loadPhotos(p);toast('Сервис маршрутизации не вернул маршрут.');return}
  if(!DYN||DYN.key!==key)return;
@@ -343,7 +330,7 @@ function setOrigin(o){if(o==='hotel'&&!HOTEL){toast('Сначала введит
  selectPOI(act,true);if(o==='me'&&me)lastO=[me.lat,me.lon]}
 /* ---------- выбор места ---------- */
 function setMode(m){mode=m;selectPOI(act,false);fitRoute(POI(),mode)}
-function selectPOI(id,fit){act=id;if(dyn(POI()))return selectDyn(id,fit);const p=POI(),r=R[id],mr=mroute(p);
+function selectPOI(id,fit){act=id;if(origin==='me'&&!me){toast('Включите GPS, чтобы построить маршрут от вашего местоположения.');return}if(origin==='hotel'&&!HOTEL){toast('Введите адрес отеля или выберите текущее местоположение.');return}if(dyn(POI()))return selectDyn(id,fit);const p=POI(),r=R[id],mr=mroute(p);
  const km=m=>(m/1000).toFixed(1).replace('.',',')+' км',wm=r.walk.m,wmin=Math.max(1,Math.round(wm/75)),dis=id==='disney';
  const mt=mr?(mr.min?mr.min+' мин':(dis?(S.m.chatelet==='open'?'45–55 мин':'58–70 мин'):p.tr[1])):'—',mp=mr?(mr.min?'2,55 €':p.tr[2]):'—';
  const taxiEstimate=estimateTaxi(r.taxi.m/1000);const info={walk:[r.walk.far?'—':wmin+' мин','0 €'],metro:[mt,mp],taxi:[p.tx[0],taxiEstimate]};
@@ -365,10 +352,10 @@ function selectPOI(id,fit){act=id;if(dyn(POI()))return selectDyn(id,fit);const p
 function updRem(){const p=POIS.find(x=>x.id===act);$('rem').textContent=me?(()=>{const dd=hav([me.lat,me.lon],pc(p));return dd>5e4?'Вы вне карты Парижа — GPS-подсказки недоступны.':`До цели от вас: ${Math.round(dd)} м (~${Math.round(dd*1.2/75)} мин пешком)`})():''}
 /* ---------- панели ---------- */
 function drawLists(){
- const hh=(origin==='me'&&me)?[me.lat,me.lon]:(HOTEL||DEFAULT_HOTEL.coords),near=METRO.filter(m=>S.m[m[0]]==='open').map(m=>[m,hav(hh,[m[3],m[4]])]).sort((a,b)=>a[1]-b[1]);
- $('v_m').innerHTML=`<div class="card" style="display:block"><b>Ближайшая открытая станция:</b><p>${near.length?near.map(a=>a[0][1]+' — '+Math.round(a[1])+' м').slice(0,2).join(' · '):'Нет открытых станций рядом — пользуйтесь наземным транспортом.'}</p></div>`+METRO.map(m=>{const cl=S.m[m[0]]==='closed';return `<div class="card" onclick="focusMetro('${m[0]}')" style="border-color:${cl?'#d7263d':'#0e9f6e'}"><div><h4>Ⓜ ${m[1]}</h4><p>${m[6]}</p></div><span class="tag">${m[2]}</span></div>`}).join('');
+ const hh=(origin==='me'&&me)?[me.lat,me.lon]:HOTEL,near=hh?METRO.filter(m=>S.m[m[0]]==='open').map(m=>[m,hav(hh,[m[3],m[4]])]).sort((a,b)=>a[1]-b[1]):[];
+ $('v_m').innerHTML=`<div class="card" style="display:block"><b>Ближайшая открытая станция:</b><p>${near.length?near.map(a=>a[0][1]+' — '+Math.round(a[1])+' м').slice(0,2).join(' · '):'Выберите отель или включите GPS для определения ближайших станций.'}</p></div>`+METRO.map(m=>{const cl=S.m[m[0]]==='closed';return `<div class="card" onclick="focusMetro('${m[0]}')" style="border-color:${cl?'#d7263d':'#0e9f6e'}"><div><h4>Ⓜ ${m[1]}</h4><p>${m[6]}</p></div><span class="tag">${m[2]}</span></div>`}).join('');
  $('v_p').innerHTML=POIS.map(p=>`<div class="card" onclick="selectPOI('${p.id}',true)"><div><h4>${p.i} ${p.n}. ${p.t}</h4><p>${p.dyn?p.g.slice(0,70)+'…':`🚶 ${Math.round(R[p.id].walk.m/75)} мин · 🚕 ${p.tx[0]}`}</p></div><span class="tag" style="background:${SC[routeStatus(p)][1]}">Идти</span></div>`).join('');
- }
+}
 function tab(k){$('modes').classList.toggle('hide',k!=='r');$('abar').classList.toggle('hide',k!=='r');['r','m','p'].forEach(x=>{$('t_'+x).classList.toggle('on',x===k);$('v_'+x).classList.toggle('hide',x!==k)})}
 let sm='mid';function setSheet(m){sm=m;hid=false;$('showSheet').style.display='none';$('hud').style.display='';const s=$('sheet');s.style.transform='';s.style.height={min:'200px',mid:'46vh',full:'82vh'}[m];s.style.height={min:'200px',mid:'46dvh',full:'82dvh'}[m];layout();setTimeout(layout,300)}
 function layout(){const c=$('ctl'),sh=hid?0:sheetH();c.style.bottom=(sh+12)+'px';c.style.maxHeight=Math.max(130,innerHeight-sh-150)+'px';map.invalidateSize()}
@@ -418,53 +405,15 @@ async function refreshRoadRestrictions(){
  finally{btn.disabled=false;btn.textContent='↻'}
 }
 
-async function saveHotelAddress(){const input=$('hotelAddress'),q=(input.value||'').trim();if(!q){toast('Введите адрес или название отеля.');return}const b=$('baseLabel');if(b)b.textContent='поиск…';try{const query=/paris|france|париж|франц/i.test(q)?q:(q+', Paris, France');const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q='+encodeURIComponent(query);const res=await fetch(url,{headers:{'Accept':'application/json'}});if(!res.ok)throw new Error('Сервис поиска адресов недоступен');const data=await res.json();if(!data.length)throw new Error('Адрес или отель не найден');HOTEL=[Number(data[0].lat),Number(data[0].lon)];hotelLabel=data[0].display_name.split(',').slice(0,2).join(',');localStorage.setItem('paris_custom_hotel',JSON.stringify({coords:HOTEL,label:hotelLabel}));if(b)b.textContent=hotelLabel;origin='hotel';oUI();drawLists();drawMarkers();goHotel();selectPOI(act,true);toast('Отель сохранён: '+hotelLabel)}catch(e){if(b)b.textContent=hotelLabel||DEFAULT_HOTEL.label;toast(e.message||'Не удалось найти адрес.')}}
-function clearHotelAddress(){HOTEL=DEFAULT_HOTEL.coords.slice();hotelLabel=DEFAULT_HOTEL.label;localStorage.removeItem('paris_custom_hotel');$('hotelAddress').value=hotelLabel;const b=$('baseLabel');if(b)b.textContent=hotelLabel;origin='hotel';oUI();drawLists();drawMarkers();goHotel();selectPOI(act,true);toast('Возвращён отель по умолчанию: 11 Rue Chevert.')}
-/* ---------- GPS и живое следование маркера за человеком ---------- */
-function projectOnRoute(ll,segs){
- let best={dist:Infinity,along:0,segIdx:0,ptIdx:0,pt:segs[0].pts[0]},acc=0;
- const cosLat=Math.cos(ll[0]*Math.PI/180);
- for(let s=0;s<segs.length;s++){
-  const pts=segs[s].pts;
-  for(let i=1;i<pts.length;i++){
-   const A=pts[i-1],B=pts[i],segLen=hav(A,B);
-   const dx=(B[1]-A[1])*cosLat,dy=B[0]-A[0],len2=dx*dx+dy*dy;
-   let t=0;
-   if(len2>0){t=((ll[1]-A[1])*cosLat*dx+(ll[0]-A[0])*dy)/len2;t=Math.max(0,Math.min(1,t));}
-   const proj=[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t];
-   const d=hav(ll,proj);
-   if(d<best.dist){best={dist:d,along:acc+segLen*t,segIdx:s,ptIdx:i-1,pt:proj}}
-   acc+=segLen;
-  }
- }
- return best;
-}
-function gps(){
- if(watch!==null){
-  navigator.geolocation.clearWatch(watch);watch=null;me=null;gps.f=0;
-  if(origin==='me')origin=HOTEL?'hotel':'me';
-  lastO=null;oUI();$('gpsb').classList.remove('on');drawMarkers();updRem();startAnim(false);
-  toast('GPS-слежение выключено.');
-  return;
- }
+async function saveHotelAddress(){const input=$('hotelAddress'),q=(input.value||'').trim();if(!q){toast('Введите адрес или название отеля.');return}const b=$('baseLabel');if(b)b.textContent='поиск…';try{const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q='+encodeURIComponent(q+', Paris, France');const res=await fetch(url,{headers:{'Accept':'application/json'}});if(!res.ok)throw new Error('Geocoding service unavailable');const data=await res.json();if(!data.length)throw new Error('Адрес не найден');HOTEL=[Number(data[0].lat),Number(data[0].lon)];hotelLabel=data[0].display_name.split(',').slice(0,2).join(',');localStorage.setItem('paris_custom_hotel',JSON.stringify({coords:HOTEL,label:hotelLabel}));if(b)b.textContent=hotelLabel;$('hotelAddress').value=hotelLabel;origin='hotel';oUI();drawMarkers();goHotel();selectPOI(act,false);toast('Адрес отеля сохранён. Маршрут пересчитан.')}catch(e){if(b)b.textContent=hotelLabel||'не выбран';toast(e.message||'Не удалось найти адрес.')} }
+function clearHotelAddress(){HOTEL=null;hotelLabel='';localStorage.removeItem('paris_custom_hotel');$('hotelAddress').value='';const b=$('baseLabel');if(b)b.textContent='не выбран';if(origin==='hotel')origin='me';oUI();drawMarkers();selectPOI(act,false);toast('Адрес отеля сброшен.')}
+/* ---------- GPS ---------- */
+function gps(){if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null;me=null;gps.f=0;if(origin==='me')origin=HOTEL?'hotel':'me';lastO=null;oUI();$('gpsb').classList.remove('on');drawMarkers();updRem();return}
  if(!navigator.geolocation)return toast('GPS недоступен в этом браузере.');
- watch=navigator.geolocation.watchPosition(p=>{
-  me={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy||20};
-  $('gpsb').classList.add('on');
-  drawMarkers();updRem();
-  if(!gps.f){gps.f=1;map.setView([me.lat,me.lon],16);setFollow(true)}
-  if(origin==='me'&&(!lastO||hav(lastO,[me.lat,me.lon])>120)){
-   const f=!lastO;lastO=[me.lat,me.lon];selectPOI(act,f);
-  }else if(AN&&AN.live){
-   syncAnimToGps([me.lat,me.lon]);
-  }else{
-   startAnim(false);
-  }
- },()=>{toast('Нет доступа к геолокации. Разрешите её в настройках браузера.');watch=null},{enableHighAccuracy:true,maximumAge:2000,timeout:10000});
-}
-/* ---------- анимация движения (по GPS за человеком или разовый предпросмотр без цикла) ---------- */
+ watch=navigator.geolocation.watchPosition(p=>{me={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy||30};$('gpsb').classList.add('on');drawMarkers();updRem();if(!gps.f){gps.f=1;map.setView([me.lat,me.lon],16)}if(origin==='me'&&(!lastO||hav(lastO,[me.lat,me.lon])>80)){const f=!lastO;lastO=[me.lat,me.lon];selectPOI(act,f)}},()=>{toast('Нет доступа к геолокации. Разрешите её в настройках браузера.');watch=null;$('gpsb').classList.remove('on')},{enableHighAccuracy:true,maximumAge:3000,timeout:15000})}
+/* ---------- анимация движения ---------- */
 const IC={w:'🚶',c:'🚕',r:'🚇',rer:'🚆',bus:'🚌'};
-let AN=null,spd=1,follow=false,mvm=null,glideRaf=null;
+let AN=null,spd=1,follow=false,mvm=null;
 const plen=a=>{let s=0;for(let i=1;i<a.length;i++)s+=hav(a[i-1],a[i]);return s};
 function along(a,d){for(let i=1;i<a.length;i++){const l=hav(a[i-1],a[i]);if(d<=l||i===a.length-1){const t=l?Math.min(1,d/l):1;return{p:[a[i-1][0]+(a[i][0]-a[i-1][0])*t,a[i-1][1]+(a[i][1]-a[i-1][1])*t],i:i-1}}d-=l}return{p:a[0],i:0}}
 function segsOf(p){return modeLegs(p).map(l=>{const pts=legPts(l,p);
@@ -472,83 +421,27 @@ function segsOf(p){return modeLegs(p).map(l=>{const pts=legPts(l,p);
  if(l.t==='c')return{pts,ic:IC.c,col:'#f5b301'};
  if(l.t==='x'){const rer=l.label.indexOf('RER')===0;return{pts,ic:rer?IC.rer:IC.bus,col:rer?'#e2231a':'#2563eb'}}
  return{pts,ic:IC.w,col:'#0e9f6e'}}).filter(x=>x.pts.length>1)}
-function setAbtn(){
- if(AN&&AN.live){$('aPlay').textContent='📡';$('aPlay').title='Живое движение по вашей геолокации';return}
- $('aPlay').title='Предпросмотр маршрута (1 раз)';
- $('aPlay').textContent=!AN||AN.done||AN.paused?'▶':'⏸';
-}
-function stopAnim(){if(AN&&AN.raf)cancelAnimationFrame(AN.raf);if(glideRaf)cancelAnimationFrame(glideRaf);glideRaf=null;AN=null}
-function renderProgressAtDistance(a,distMeters){
- const clamped=Math.max(0,Math.min(a.tot,distMeters));
- let d=clamped,i=0;
- while(i<a.segs.length-1&&d>a.lens[i]){d-=a.lens[i];i++}
- const s=a.segs[i],r=along(s.pts,d);
- a.trails.forEach((el,k)=>{
-  if(k<i)el.setLatLngs(a.segs[k].pts);
-  else if(k===i)el.setLatLngs(s.pts.slice(0,r.i+1).concat([r.p]));
-  else el.setLatLngs([]);
- });
- a.pos=r.p;a.curDist=clamped;
- if(mvm)mvm.setLatLng(r.p);
- if(i!==a.seg){a.seg=i;if($('mvt'))$('mvt').textContent=s.ic}
- const ratio=a.tot>0?clamped/a.tot:0;
- $('aprog').style.width=(ratio*100)+'%';
- if(ratio>=0.995){a.done=true;if($('mvt'))$('mvt').textContent='📍'}
- else{a.done=false;if($('mvt')&&$('mvt').textContent==='📍')$('mvt').textContent=s.ic}
- if(follow)map.panTo(r.p,{animate:false});
-}
-function syncAnimToGps(userLL){
- const a=AN;if(!a||!a.live)return;
- const proj=projectOnRoute(userLL,a.segs);
- const targetDist=proj.dist<=180?Math.max(a.curDist||0,proj.along):proj.along;
- const startDist=a.curDist||0;
- const t0=performance.now(),dur=650;
- if(glideRaf)cancelAnimationFrame(glideRaf);
- function step(now){
-  if(!AN||!AN.live)return;
-  const k=Math.min(1,(now-t0)/dur);
-  const ease=1-Math.pow(1-k,3);
-  const d=startDist+(targetDist-startDist)*ease;
-  renderProgressAtDistance(AN,d);
-  if(proj.dist>180&&mvm){mvm.setLatLng(userLL);AN.pos=userLL;if(follow)map.panTo(userLL,{animate:false})}
-  if(k<1)glideRaf=requestAnimationFrame(step);
- }
- glideRaf=requestAnimationFrame(step);
-}
-function startAnim(forcePreview){
- const liveMode=!!me&&!forcePreview;
- stopAnim();Gtr.clearLayers();Gmv.clearLayers();mvm=null;
- const segs=segsOf(POI());if(!segs.length)return;
+function setAbtn(){$('aPlay').textContent=!AN||AN.done||AN.paused?'▶':'⏸'}
+function stopAnim(){if(AN)cancelAnimationFrame(AN.raf);AN=null}
+function startAnim(){stopAnim();Gtr.clearLayers();Gmv.clearLayers();mvm=null;const segs=segsOf(POI());if(!segs.length)return;
  const trails=segs.map(x=>L.polyline([],{color:x.col,weight:8,opacity:1,lineCap:'round',lineJoin:'round',interactive:false}).addTo(Gtr));
  mvm=L.marker(segs[0].pts[0],{icon:L.divIcon({className:'mover',html:'<span id="mvt"></span>',iconSize:[34,34],iconAnchor:[17,17]}),interactive:false,keyboard:false,zIndexOffset:2000}).addTo(Gmv);
  $('mvt').textContent=segs[0].ic;
  const lens=segs.map(x=>plen(x.pts)),tot=lens.reduce((a,b)=>a+b,0)||1,K={walk:6,metro:3,taxi:2.5}[mode]||5;
- AN={segs,lens,tot,trails,el:0,dur:Math.min(20000,Math.max(7000,tot*K)),last:performance.now(),paused:true,done:false,seg:0,pos:segs[0].pts[0],live:liveMode,curDist:0};
- $('aprog').style.width='0';
- if(liveMode){
-  setAbtn();
-  syncAnimToGps([me.lat,me.lon]);
- }else{
-  renderProgressAtDistance(AN,0);
-  setAbtn();
- }
-}
-function tick(now){const a=AN;if(!a||a.live)return;
+ AN={segs,lens,tot,trails,el:0,dur:Math.min(20000,Math.max(7000,tot*K)),last:performance.now(),paused:false,done:false,seg:0,pos:segs[0].pts[0]};
+ $('aprog').style.width='0';setAbtn();AN.raf=requestAnimationFrame(tick)}
+function tick(now){const a=AN;if(!a)return;
  if(!a.paused)a.el+=Math.min(100,now-a.last)*spd;a.last=now;
- const t=Math.min(1,a.el/a.dur);
- renderProgressAtDistance(a,t*a.tot);
- if(t>=1){a.done=true;a.paused=true;setAbtn();return}
+ const t=Math.min(1,a.el/a.dur);let d=t*a.tot,i=0;
+ while(i<a.segs.length-1&&d>a.lens[i]){d-=a.lens[i];i++}
+ const s=a.segs[i],r=along(s.pts,d);
+ a.trails.forEach((el,k)=>{if(k<i)el.setLatLngs(a.segs[k].pts);else if(k===i)el.setLatLngs(s.pts.slice(0,r.i+1).concat([r.p]))});
+ a.pos=r.p;mvm.setLatLng(r.p);if(i!==a.seg){a.seg=i;$('mvt').textContent=s.ic}
+ if(follow&&!a.paused)map.panTo(r.p,{animate:false});
+ $('aprog').style.width=(t*100)+'%';
+ if(t>=1){a.done=true;$('mvt').textContent='📍';setAbtn();return}
  a.raf=requestAnimationFrame(tick)}
-function aPlay(){
- if(AN&&AN.live){toast('Маркер следует за вашей реальной геолокацией (GPS).');return}
- if(!AN||AN.done){
-  startAnim(true);
-  if(AN){AN.paused=false;AN.last=performance.now();setAbtn();AN.raf=requestAnimationFrame(tick)}
-  return;
- }
- AN.paused=!AN.paused;AN.last=performance.now();setAbtn();
- if(!AN.paused)AN.raf=requestAnimationFrame(tick);
-}
+function aPlay(){if(!AN||AN.done){startAnim();return}AN.paused=!AN.paused;AN.last=performance.now();setAbtn()}
 function aSpd(){spd=spd===1?2:spd===2?4:1;$('aSpd').textContent=spd+'×'}
 function setFollow(v){follow=v;$('aFol').classList.toggle('on',v);if(v){if(map.getZoom()<16)map.setZoom(16,{animate:false});if(AN&&AN.pos)map.panTo(AN.pos,{animate:false})}}
 map.on('dragstart',()=>{if(follow)setFollow(false)});
@@ -583,4 +476,82 @@ function visitInfoHTML(p){const v=VISIT_INFO[p.id];if(!v)return '';const lines=v
 function T(k){return (LANGS[currentLang]||LANGS.ru)[k]||LANGS.ru[k]||k}
 function estimateTaxi(km){const base=4.4+1.35*km,lo=Math.max(8,Math.floor(base*.9));return `${lo}–${Math.max(lo+3,Math.ceil(base*1.25))} €`}
 const WORDS={
-'en':[['База:','Base:'],['закрыто станций:','closed stations:'],['Панель маршрутов','Route panel'],['Маршрут от:','Route from:'],['От отеля','From hotel'],['От меня','From my location'],['Ближайшая открытая станция:','Nearest open station:'],['Нет открытых станций рядом — пользуйтесь наземным транспортом.','No open stations nearby. Use surface transport.'],['Сохранить и пересчитать','Save and recalculate'],['Сбросить','Reset'],['Статусы улиц и метро','Street and metro status'],['Маршруты и обходы пересчитываются сразу после сохранения.','Routes and detours recalculate after saving.'],['Есть проблемы','Issues detected'],['Путь идёт через перекрытую зону.','Route passes through a restricted area.'],['На пути возможны досмотры.','Security checks may be in place.'],['Пешком слишком далеко.','Too far to walk.'],['Метро не нужно или нет подходящей открытой станции — идите пешком.','Metro is unnecessary or no suitable station is open. Walk instead.'],['Дистанция по улицам карты:','Map street distance:'],['Время:','Time:'],['Около','About'],['Идите пешком до','Walk to'],['Закрыта','Closed'],['ОТКРЫТА','OPEN'],['мин','min'],['ост.','stops'],['Фотографии','Photos'],['Слайд-шоу','Slideshow'],['Не удалось загрузить. Проверьте подключение.','Could not load. Check your connection.'],['Изображения не найдены','No images found'],['Пешком','Walk'],['Такси','Taxi'],['Метро','Metro'],['Места','Places'],['Перекрытия','Closures'],['Статусы','Status'],['Нажмите на фото, чтобы открыть оригинал и сведения об авторе и лицензии (Wikimedia Commons).','Click the photo to open the origina
+'en':[['База:','Base:'],['закрыто станций:','closed stations:'],['Панель маршрутов','Route panel'],['Маршрут от:','Route from:'],['От отеля','From hotel'],['От меня','From my location'],['Ближайшая открытая станция:','Nearest open station:'],['Нет открытых станций рядом — пользуйтесь наземным транспортом.','No open stations nearby. Use surface transport.'],['Сохранить и пересчитать','Save and recalculate'],['Сбросить','Reset'],['Статусы улиц и метро','Street and metro status'],['Маршруты и обходы пересчитываются сразу после сохранения.','Routes and detours recalculate after saving.'],['Есть проблемы','Issues detected'],['Путь идёт через перекрытую зону.','Route passes through a restricted area.'],['На пути возможны досмотры.','Security checks may be in place.'],['Пешком слишком далеко.','Too far to walk.'],['Метро не нужно или нет подходящей открытой станции — идите пешком.','Metro is unnecessary or no suitable station is open. Walk instead.'],['Дистанция по улицам карты:','Map street distance:'],['Время:','Time:'],['Около','About'],['Идите пешком до','Walk to'],['Закрыта','Closed'],['ОТКРЫТА','OPEN'],['мин','min'],['ост.','stops'],['Фотографии','Photos'],['Слайд-шоу','Slideshow'],['Не удалось загрузить. Проверьте подключение.','Could not load. Check your connection.'],['Изображения не найдены','No images found'],['Пешком','Walk'],['Такси','Taxi'],['Метро','Metro'],['Места','Places'],['Перекрытия','Closures'],['Статусы','Status'],['Нажмите на фото, чтобы открыть оригинал и сведения об авторе и лицензии (Wikimedia Commons).','Click the photo to open the original and view author and licence details (Wikimedia Commons).']],
+'uk':[['База:','База:'],['закрыто станций:','закрито станцій:'],['Панель маршрутов','Панель маршрутів'],['Маршрут от:','Маршрут від:'],['От отеля','Від готелю'],['От меня','Від мене'],['Ближайшая открытая станция:','Найближча відкрита станція:'],['Нет открытых станций рядом — пользуйтесь наземным транспортом.','Поруч немає відкритих станцій, скористайтеся наземним транспортом.'],['Сохранить и пересчитать','Зберегти й перерахувати'],['Сбросить','Скинути'],['Статусы улиц и метро','Статуси вулиць і метро'],['Маршруты и обходы пересчитываются сразу после сохранения.','Маршрути й об’їзди перераховуються після збереження.'],['Есть проблемы','Є проблеми'],['Путь идёт через перекрытую зону.','Маршрут проходить через перекриту зону.'],['На пути возможны досмотры.','На маршруті можливі перевірки.'],['Пешком слишком далеко.','Пішки занадто далеко.'],['Метро не нужно или нет подходящей открытой станции — идите пешком.','Метро не потрібне або немає відповідної відкритої станції, пройдіть пішки.'],['Дистанция по улицам карты:','Відстань вулицями карти:'],['Время:','Час:'],['Около','Близько'],['Идите пешком до','Пройдіть пішки до'],['Закрыта','Закрита'],['ОТКРЫТА','ВІДКРИТА'],['мин','хв'],['ост.','зуп.'],['Фотографии','Фотографії'],['Слайд-шоу','Слайд-шоу'],['Не удалось загрузить. Проверьте подключение.','Не вдалося завантажити. Перевірте з’єднання.'],['Изображения не найдены','Зображень не знайдено'],['Пешком','Пішки'],['Такси','Таксі'],['Метро','Метро'],['Места','Місця'],['Перекрытия','Перекриття'],['Статусы','Статуси'],['Нажмите на фото, чтобы открыть оригинал и сведения об авторе и лицензии (Wikimedia Commons).','Натисніть фото, щоб відкрити оригінал і переглянути відомості про автора та ліцензію (Wikimedia Commons).']]};
+
+const POI_WORDS={"en": [["Эйфелева башня", "Eiffel Tower"], ["Площадь Трокадеро (лучший вид на башню)", "Trocadéro Square (best view of the tower)"], ["Дом инвалидов (Les Invalides)", "Les Invalides"], ["Лувр (Musée du Louvre)", "The Louvre Museum"], ["Пале-Рояль", "Palais-Royal"], ["Опера Гарнье", "Palais Garnier Opera"], ["Галерея Лафайет", "Galeries Lafayette"], ["Триумфальная арка", "Arc de Triomphe"], ["Мулен Руж", "Moulin Rouge"], ["Музей Орсе", "Musée d’Orsay"], ["Улица Рю Клер (Rue Cler)", "Rue Cler"], ["Нотр-Дам (Notre-Dame)", "Notre-Dame Cathedral"], ["Аэропорт Бове (BVA)", "Beauvais Airport (BVA)"], ["Диснейленд Париж", "Disneyland Paris"], ["Базилика Сакре-Кёр", "Sacré-Cœur Basilica"], ["Пантеон", "Panthéon"], ["Сент-Шапель", "Sainte-Chapelle"], ["Люксембургский сад", "Luxembourg Gardens"], ["Сад Тюильри", "Tuileries Garden"], ["Мост Александра III", "Pont Alexandre III"], ["Башня Монпарнас", "Montparnasse Tower"], ["Центр Помпиду", "Centre Pompidou"], ["Музей Родена", "Rodin Museum"], ["Музей Пикассо", "Picasso Museum"], ["Консьержери", "Conciergerie"], ["Катакомбы Парижа", "Paris Catacombs"], ["Елисейские Поля", "Champs-Élysées"], ["Площадь Согласия", "Place de la Concorde"], ["Площадь Вогезов", "Place des Vosges"], ["Вандомская площадь", "Place Vendôme"], ["Марсово поле", "Champ de Mars"], ["Парк Бют-Шомон", "Parc des Buttes-Chaumont"], ["Версальский дворец", "Palace of Versailles"], ["Подъём по билету — лучше купить онлайн заранее. Вечером башня мерцает каждый час после наступления темноты.", "Access requires a ticket. Booking online in advance is recommended. The tower sparkles every hour after dark."], ["Классическая точка для фото башни. На рассвете людей заметно меньше.", "A classic viewpoint for photographing the Eiffel Tower. It is usually quieter at sunrise."], ["Здесь гробница Наполеона и музей армии. Вход платный.", "Home to Napoleon’s tomb and the Army Museum. Admission is charged."], ["Билет с временем входа берите онлайн. Музей закрыт по вторникам.", "Book a timed-entry ticket online. The museum is closed on Tuesdays."], ["Тихий сад с аркадами и колоннами Бюрена, рядом старинные пассажи и кафе.", "A peaceful garden with arcades and Buren columns, near historic passages and cafés."], ["Зал и фойе можно осмотреть днём по билету. Рядом большие универмаги.", "The auditorium and foyers can be visited during the day with a ticket. Major department stores are nearby."], ["На крыше универмага бесплатная терраса с видом на город.", "The department store has a free rooftop terrace with city views."], ["С террасы видны 12 лучей улиц. К арке идите по подземному переходу — по площади не пересечь.", "The terrace offers views along 12 avenues. Use the underground passage to reach the monument."], ["Знаменитое кабаре на бульваре Клиши. Шоу — по билету, бронируйте заранее.", "A famous cabaret on Boulevard de Clichy. Shows require tickets; book ahead."], ["Лучшая коллекция импрессионистов. Музей закрыт по понедельникам.", "Known for its Impressionist collection. The museum is closed on Mondays."], ["Пешеходная рыночная улица: сыры, выпечка, кафе — удобно позавтракать.", "A pedestrian market street with cheese shops, bakeries and cafés, ideal for breakfast."], ["Собор вновь открыт после реставрации. Снаружи красивый вид с набережных.", "The cathedral has reopened after restoration. The riverbanks offer attractive exterior views."], ["Шаттл подстраивается под рейсы — билет лучше взять заранее и закладывать запас времени.", "The shuttle schedule is coordinated with flights. Buy a ticket in advance and allow extra time."], ["Билеты на нужную дату берите онлайн. RER A идёт прямо до парков, без пересадок от Châtelet и Auber.", "Book dated tickets online. The RER A provides direct access to the parks from Châtelet and Auber."], ["Вход в базилику бесплатный, подъём на купол платный. Внизу Монмартр и площадь Тертр.", "Basilica entry is free; access to the dome requires a ticket. Montmartre and Place du Tertre are nearby."], ["Усыпальница великих французов, внутри маятник Фуко. Билеты — онлайн.", "A mausoleum of notable French figures, featuring Foucault’s pendulum. Online tickets are available."], ["Витражи XIII века. Приходите к открытию: у входа досмотр и очередь.", "13th-century stained glass. Arrive at opening time; security checks and queues are common."], ["Бесплатный парк: зелёные стулья у фонтана, пруд с корабликами.", "A free public garden with green chairs by the fountain and a pond with model boats."], ["Между Лувром и площадью Согласия. Хорошо для прогулки и отдыха на скамейках.", "Located between the Louvre and Place de la Concorde, ideal for walks and a break on the benches."], ["Самый нарядный мост Парижа с позолоченными статуями, особенно красив на закате.", "One of Paris’s most ornate bridges, decorated with gilded statues and especially beautiful at sunset."], ["Смотровая площадка на крыше с панорамой Парижа.", "A rooftop observation deck with panoramic views of Paris."], ["Центр современного искусства. Перед посещением проверьте режим работы и доступность экспозиций.", "A contemporary art centre. Check opening arrangements and exhibition access before visiting."], ["Музей скульптуры в особняке Бирон, известен садом и работой «Мыслитель».", "A sculpture museum in the Hôtel Biron, known for its garden and The Thinker."], ["Коллекция произведений Пабло Пикассо в квартале Маре.", "A collection of Pablo Picasso’s works in the Marais district."], ["Средневековый дворец на острове Сите, позднее тюрьма.", "A medieval palace on the Île de la Cité, later used as a prison."], ["Подземный оссуарий. Посещение по билетам и временным слотам.", "An underground ossuary. Visits require timed tickets."], ["Знаменитый проспект между площадью Согласия и Триумфальной аркой.", "A famous avenue between Place de la Concorde and the Arc de Triomphe."], ["Историческая площадь с Луксорским обелиском.", "A historic square featuring the Luxor Obelisk."], ["Историческая площадь в квартале Маре с кирпичными фасадами и аркадами.", "A historic Marais square with brick façades and arcades."], ["Парадная площадь с Вандомской колонной.", "A grand square featuring the Vendôme Column."], ["Большая зелёная зона у Эйфелевой башни.", "A large green space beside the Eiffel Tower."], ["Холмистый парк с озером, гротом и мостами.", "A hilly park with a lake, grotto and bridges."], ["Дворцово-парковый комплекс за пределами Парижа. На поездку стоит выделить отдельный день; проверьте билеты, часы работы и транспорт перед выездом.", "A palace and garden complex outside Paris. Allow a full day and check tickets, opening hours and transport before travelling."]], "uk": [["Эйфелева башня", "Ейфелева вежа"], ["Площадь Трокадеро (лучший вид на башню)", "Площа Трокадеро (найкращий краєвид на вежу)"], ["Дом инвалидов (Les Invalides)", "Будинок інвалідів (Les Invalides)"], ["Лувр (Musée du Louvre)", "Лувр (Musée du Louvre)"], ["Пале-Рояль", "Пале-Рояль"], ["Опера Гарнье", "Опера Гарньє"], ["Галерея Лафайет", "Галерея Лафайєт"], ["Триумфальная арка", "Тріумфальна арка"], ["Мулен Руж", "Мулен Руж"], ["Музей Орсе", "Музей Орсе"], ["Улица Рю Клер (Rue Cler)", "Вулиця Рю Клер (Rue Cler)"], ["Нотр-Дам (Notre-Dame)", "Нотр-Дам (Notre-Dame)"], ["Аэропорт Бове (BVA)", "Аеропорт Бове (BVA)"], ["Диснейленд Париж", "Діснейленд Париж"], ["Базилика Сакре-Кёр", "Базиліка Сакре-Кер"], ["Пантеон", "Пантеон"], ["Сент-Шапель", "Сент-Шапель"], ["Люксембургский сад", "Люксембурзький сад"], ["Сад Тюильри", "Сад Тюїльрі"], ["Мост Александра III", "Міст Александра III"], ["Башня Монпарнас", "Вежа Монпарнас"], ["Центр Помпиду", "Центр Помпіду"], ["Музей Родена", "Музей Родена"], ["Музей Пикассо", "Музей Пікассо"], ["Консьержери", "Консьєржері"], ["Катакомбы Парижа", "Катакомби Парижа"], ["Елисейские Поля", "Єлисейські Поля"], ["Площадь Согласия", "Площа Згоди"], ["Площадь Вогезов", "Площа Вогезів"], ["Вандомская площадь", "Вандомська площа"], ["Марсово поле", "Марсове поле"], ["Парк Бют-Шомон", "Парк Бют-Шомон"], ["Версальский дворец", "Версальський палац"], ["Подъём по билету — лучше купить онлайн заранее. Вечером башня мерцает каждый час после наступления темноты.", "Для підйому потрібен квиток. Краще придбати його онлайн заздалегідь. Увечері вежа мерехтить щогодини після настання темряви."], ["Классическая точка для фото башни. На рассвете людей заметно меньше.", "Класичне місце для фотографування вежі. На світанку людей значно менше."], ["Здесь гробница Наполеона и музей армии. Вход платный.", "Тут розташовані гробниця Наполеона та Музей армії. Вхід платний."], ["Билет с временем входа берите онлайн. Музей закрыт по вторникам.", "Квиток із визначеним часом входу краще придбати онлайн. Музей зачинений у вівторок."], ["Тихий сад с аркадами и колоннами Бюрена, рядом старинные пассажи и кафе.", "Тихий сад з аркадами та колонами Бюрена, поруч історичні пасажі й кафе."], ["Зал и фойе можно осмотреть днём по билету. Рядом большие универмаги.", "Зал і фоє можна оглянути вдень за квитком. Поруч розташовані великі універмаги."], ["На крыше универмага бесплатная терраса с видом на город.", "На даху універмагу є безкоштовна тераса з краєвидом на місто."], ["С террасы видны 12 лучей улиц. К арке идите по подземному переходу — по площади не пересечь.", "З тераси видно 12 променів вулиць. До арки прямуйте підземним переходом, площу не можна перетнути пішки."], ["Знаменитое кабаре на бульваре Клиши. Шоу — по билету, бронируйте заранее.", "Відоме кабаре на бульварі Кліші. На шоу потрібен квиток, бронюйте заздалегідь."], ["Лучшая коллекция импрессионистов. Музей закрыт по понедельникам.", "Відома колекція імпресіоністів. Музей зачинений у понеділок."], ["Пешеходная рыночная улица: сыры, выпечка, кафе — удобно позавтракать.", "Пішохідна торгова вулиця: сири, випічка та кафе, зручне місце для сніданку."], ["Собор вновь открыт после реставрации. Снаружи красивый вид с набережных.", "Собор знову відкритий після реставрації. З набережних відкривається гарний краєвид."], ["Шаттл подстраивается под рейсы — билет лучше взять заранее и закладывать запас времени.", "Розклад шатла узгоджений із рейсами. Квиток краще придбати заздалегідь і передбачити запас часу."], ["Билеты на нужную дату берите онлайн. RER A идёт прямо до парков, без пересадок от Châtelet и Auber.", "Квитки на потрібну дату купуйте онлайн. RER A прямує безпосередньо до парків від Châtelet та Auber."], ["Вход в базилику бесплатный, подъём на купол платный. Внизу Монмартр и площадь Тертр.", "Вхід до базиліки безкоштовний, підйом на купол платний. Поруч Монмартр і площа Тертр."], ["Усыпальница великих французов, внутри маятник Фуко. Билеты — онлайн.", "Усипальниця видатних французів, усередині маятник Фуко. Квитки можна придбати онлайн."], ["Витражи XIII века. Приходите к открытию: у входа досмотр и очередь.", "Вітражі XIII століття. Приходьте на відкриття: біля входу перевірка безпеки та черга."], ["Бесплатный парк: зелёные стулья у фонтана, пруд с корабликами.", "Безкоштовний парк: зелені стільці біля фонтану та ставок із корабликами."], ["Между Лувром и площадью Согласия. Хорошо для прогулки и отдыха на скамейках.", "Між Лувром і площею Згоди. Чудове місце для прогулянок і відпочинку на лавках."], ["Самый нарядный мост Парижа с позолоченными статуями, особенно красив на закате.", "Один із найпишніших мостів Парижа із позолоченими статуями, особливо гарний на заході сонця."], ["Смотровая площадка на крыше с панорамой Парижа.", "Оглядовий майданчик на даху з панорамою Парижа."], ["Центр современного искусства. Перед посещением проверьте режим работы и доступность экспозиций.", "Центр сучасного мистецтва. Перед відвідуванням перевірте графік роботи та доступність експозицій."], ["Музей скульптуры в особняке Бирон, известен садом и работой «Мыслитель».", "Музей скульптури в особняку Бірон, відомий садом і твором «Мислитель»."], ["Коллекция произведений Пабло Пикассо в квартале Маре.", "Колекція творів Пабло Пікассо в кварталі Маре."], ["Средневековый дворец на острове Сите, позднее тюрьма.", "Середньовічний палац на острові Сіте, згодом в’язниця."], ["Подземный оссуарий. Посещение по билетам и временным слотам.", "Підземний осуарій. Відвідування за квитками та часовими слотами."], ["Знаменитый проспект между площадью Согласия и Триумфальной аркой.", "Відомий проспект між площею Згоди та Тріумфальною аркою."], ["Историческая площадь с Луксорским обелиском.", "Історична площа з Луксорським обеліском."], ["Историческая площадь в квартале Маре с кирпичными фасадами и аркадами.", "Історична площа в кварталі Маре з цегляними фасадами й аркадами."], ["Парадная площадь с Вандомской колонной.", "Урочиста площа з Вандомською колоною."], ["Большая зелёная зона у Эйфелевой башни.", "Велика зелена зона біля Ейфелевої вежі."], ["Холмистый парк с озером, гротом и мостами.", "Пагорбистий парк з озером, гротом і мостами."], ["Дворцово-парковый комплекс за пределами Парижа. На поездку стоит выделить отдельный день; проверьте билеты, часы работы и транспорт перед выездом.", "Палацово-парковий комплекс за межами Парижа. Варто виділити на поїздку цілий день; перед виїздом перевірте квитки, години роботи й транспорт."]]};
+// Fast localization: keep original strings once, translate only registered nodes.
+const textRecords=[];
+const attrRecords=[];
+const seenText=new WeakSet();
+const seenAttr=new WeakSet();
+const ATTRS=['title','aria-label','placeholder'];
+function translateValue(original,lang){
+ if(lang==='ru')return original;
+ const pairs=[...(WORDS[lang]||[]),...(POI_WORDS[lang]||[])];
+ let value=original;
+ for(const [from,to] of pairs)if(value.includes(from))value=value.split(from).join(to);
+ if(lang==='en'){value=value.replace(/около/gi,'about').replace(/от отеля/gi,'from hotel').replace(/от меня/gi,'from my location').replace(/путь свободен/gi,'Route clear').replace(/путь закрыт/gi,'Route blocked').replace(/мин\\b/gi,'min');}
+ if(lang==='uk'){value=value.replace(/около/gi,'близько').replace(/от отеля/gi,'від готелю').replace(/от меня/gi,'від мене').replace(/путь свободен/gi,'Шлях вільний').replace(/путь закрыт/gi,'Шлях закритий').replace(/мин\\b/gi,'хв');}
+
+ return value;
+}
+function registerLocalization(root){
+ if(!root)return;
+ const elements=[];
+ if(root.nodeType===1)elements.push(root);
+ if(root.querySelectorAll)elements.push(...root.querySelectorAll('*'));
+ for(const el of elements){
+  if(/^(SCRIPT|STYLE|NOSCRIPT|CODE|PRE)$/.test(el.tagName))continue;
+  for(const attr of ATTRS){
+   if(el.hasAttribute(attr)&&!seenAttr.has(el)){
+    // One record per element/attribute, preserving the source language.
+    let map=el.__parisI18nAttrs;
+    if(!map){map={};Object.defineProperty(el,'__parisI18nAttrs',{value:map,configurable:true});}
+    if(!(attr in map)){map[attr]=el.getAttribute(attr);attrRecords.push({el,attr,original:map[attr]});}
+   }
+  }
+ }
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{
+  acceptNode(node){const parent=node.parentElement;if(!parent||/^(SCRIPT|STYLE|NOSCRIPT|CODE|PRE)$/.test(parent.tagName))return NodeFilter.FILTER_REJECT;return node.nodeValue.trim()?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;}
+ });
+ let node;while((node=walker.nextNode()))if(!seenText.has(node)){seenText.add(node);textRecords.push({node,original:node.nodeValue});}
+}
+function applyLanguage(){
+ for(const r of textRecords)r.node.nodeValue=translateValue(r.original,currentLang);
+ for(const r of attrRecords)if(r.el.isConnected)r.el.setAttribute(r.attr,translateValue(r.original,currentLang));
+ document.documentElement.lang=currentLang;
+ const picker=$('langPick');if(picker&&picker.value!==currentLang)picker.value=currentLang;
+}
+function localizeDOM(){registerLocalization(document.body);applyLanguage();}
+function setLang(l){
+ currentLang=LANGS[l]?l:'ru';
+ localStorage.setItem('parisLang',currentLang);
+ applyLanguage();
+ const p=POI();if(p){const box=$('mdet');const old=box.querySelector('.visit-info');const html=visitInfoHTML(p);if(old){if(html)old.outerHTML=html;else old.remove();}else if(html){const steps=box.querySelector('.steps');if(steps)steps.insertAdjacentHTML('beforebegin',html);}}
+}
+const langObserver=new MutationObserver(records=>{
+ const textStart=textRecords.length,attrStart=attrRecords.length;
+ for(const record of records)for(const node of record.addedNodes){
+  if(node.nodeType===1||node.nodeType===11)registerLocalization(node);
+  else if(node.nodeType===3&&node.nodeValue.trim()){
+   const parent=node.parentElement;
+   if(parent&&!/^(SCRIPT|STYLE|NOSCRIPT|CODE|PRE)$/.test(parent.tagName)&&!seenText.has(node)){
+    seenText.add(node);textRecords.push({node,original:node.nodeValue});
+   }
+  }
+ }
+ // Translate only newly inserted nodes. Never rebuild the active card from
+ // inside this observer: that caused an endless mutation/rebuild loop.
+ if(currentLang!=='ru'){
+  for(let i=textStart;i<textRecords.length;i++){const r=textRecords[i];r.node.nodeValue=translateValue(r.original,currentLang);}
+  for(let i=attrStart;i<attrRecords.length;i++){const r=attrRecords[i];if(r.el.isConnected)r.el.setAttribute(r.attr,translateValue(r.original,currentLang));}
+ }
+});
+langObserver.observe(document.body,{subtree:true,childList:true});
+
+/* ---------- старт ---------- */
+['metro','zones','routes','pois'].forEach(k=>layers[k]=1);
+mountTiles(0);if(HOTEL){origin='hotel';$('baseLabel').textContent=hotelLabel||'мой отель';$('hotelAddress').value=hotelLabel}else{origin='me';$('baseLabel').textContent='не выбран';$('hotelAddress').value='';oUI()}refresh();tab('r');setSheet('mid');if(HOTEL)goHotel();else map.setView([48.8566,2.3250],13);localizeDOM();
+(()=>{const g=document.querySelector('.grip');let y0=null;g.addEventListener('pointerdown',e=>{y0=e.clientY});g.addEventListener('pointerup',e=>{if(y0===null)return;const d=e.clientY-y0;y0=null;if(Math.abs(d)>25)setSheet(d<0?(sm==='min'?'mid':'full'):(sm==='full'?'mid':'min'));else cycle()})})();
+</script></body></html>
