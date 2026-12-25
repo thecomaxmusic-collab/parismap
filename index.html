@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="UTF-8">
 <meta name="theme-color" content="#16213a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Париж — персональная карта</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'">
 <style>
 :root{--ink:#16213a;--ink2:#22305a;--paper:#f6f1e4;--red:#d7263d;--grn:#0e9f6e;--amb:#d98a00;--blu:#2563eb;--vio:#7c3aed;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -105,7 +105,12 @@ html,body{font-size:14px;-webkit-text-size-adjust:100%;touch-action:manipulation
 <div id="modal" onclick="if(event.target===this)closeModal()"><div class="in"><b style="font-size:15px">Статусы улиц и метро</b><p style="opacity:.75;margin:2px 0 10px">Маршруты и обходы пересчитываются сразу после сохранения.</p>
 <input id="mh"><div id="mz"></div><div id="mm"></div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="flex:1" onclick="saveModal()">Сохранить и пересчитать</button><button class="btn" style="background:#33437a" onclick="resetS()">Сбросить</button></div></div></div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+if(!window.L){
+ document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"><\/script>');
+}
+</script>
 <script>
 const NS='http://www.w3.org/2000/svg',$=i=>document.getElementById(i),MW=2030,MH=1282;
 /* Привязка координат к картинке: L(широта, долгота) -> пиксели карты (калибровка по Эйфелю, Арке, Лувру, Орсе, Нотр-Даму) */
@@ -186,10 +191,16 @@ const SC={open:['Путь свободен','#0e9f6e'],caution:['Досмотр�
 /* ---------- онлайн-карта (Leaflet) ---------- */
 const DEFAULT_HOTEL={coords:[48.8558,2.3090],label:'Hotel Muguet (11 Rue Chevert)'};
 let HOTEL=DEFAULT_HOTEL.coords.slice(),hotelLabel=DEFAULT_HOTEL.label;
-try{const savedHotel=JSON.parse(localStorage.getItem('paris_custom_hotel')||'null');if(savedHotel&&Array.isArray(savedHotel.coords)&&savedHotel.coords.length===2){HOTEL=savedHotel.coords;hotelLabel=savedHotel.label||'Мой отель'}}catch(e){} const REAL={bva:[49.4544,2.1128],disney:[48.8674,2.7836]};
+try{
+ const savedHotel=JSON.parse(localStorage.getItem('paris_custom_hotel')||'null');
+ if(savedHotel&&Array.isArray(savedHotel.coords)&&savedHotel.coords.length===2&&Number.isFinite(Number(savedHotel.coords[0]))&&Number.isFinite(Number(savedHotel.coords[1]))){
+  HOTEL=[Number(savedHotel.coords[0]),Number(savedHotel.coords[1])];
+  hotelLabel=savedHotel.label||'Мой отель';
+ }
+}catch(e){} const REAL={bva:[49.4544,2.1128],disney:[48.8674,2.7836]};
 const map=L.map('map',{zoomControl:false,zoomSnap:.5,maxZoom:19}).setView([48.8566,2.3250],14);
 map.attributionControl.setPrefix(false);
-const TP=[{n:'Esri',u:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',o:{maxZoom:19}},{n:'Carto',u:'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',o:{subdomains:'abcd',maxZoom:20}},{n:'OSM France',u:'https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',o:{subdomains:'abc',maxZoom:20}}];
+const TP=[{n:'Carto',u:'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',o:{subdomains:'abcd',maxZoom:20}},{n:'OSM',u:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',o:{maxZoom:19}},{n:'Esri',u:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',o:{maxZoom:19}}];
 let tpi=0,tbase=null,terr=0;
 function mountTiles(i){tpi=((i%TP.length)+TP.length)%TP.length;const t=TP[tpi];if(tbase)map.removeLayer(tbase);terr=0;
  tbase=L.tileLayer(t.u,t.o).on('tileerror',()=>{if(++terr>=4){terr=0;if(tpi<TP.length-1)mountTiles(tpi+1);else toast('Тайлы карты не загружаются — проверьте интернет.')}}).addTo(map);
@@ -447,7 +458,7 @@ function gps(){
   }else if(AN&&AN.live){
    syncAnimToGps([me.lat,me.lon]);
   }else{
-   startAnim(true);
+   startAnim(false);
   }
  },()=>{toast('Нет доступа к геолокации. Разрешите её в настройках браузера.');watch=null},{enableHighAccuracy:true,maximumAge:2000,timeout:10000});
 }
@@ -489,8 +500,6 @@ function renderProgressAtDistance(a,distMeters){
 function syncAnimToGps(userLL){
  const a=AN;if(!a||!a.live)return;
  const proj=projectOnRoute(userLL,a.segs);
- // Если пользователь сошёл с линии маршрута дальше 180м, плавно показываем его реальную позицию;
- // если идёт по маршруту — плавно скользим маркером по линии маршрута вслед за его шагами/транспортом.
  const targetDist=proj.dist<=180?Math.max(a.curDist||0,proj.along):proj.along;
  const startDist=a.curDist||0;
  const t0=performance.now(),dur=650;
@@ -520,7 +529,6 @@ function startAnim(forcePreview){
   setAbtn();
   syncAnimToGps([me.lat,me.lon]);
  }else{
-  // Без GPS не крутим вечный цикл: ставим персонажа в точку старта; при нажатии ▶ проигрывает 1 раз и останавливается у цели.
   renderProgressAtDistance(AN,0);
   setAbtn();
  }
@@ -575,4 +583,4 @@ function visitInfoHTML(p){const v=VISIT_INFO[p.id];if(!v)return '';const lines=v
 function T(k){return (LANGS[currentLang]||LANGS.ru)[k]||LANGS.ru[k]||k}
 function estimateTaxi(km){const base=4.4+1.35*km,lo=Math.max(8,Math.floor(base*.9));return `${lo}–${Math.max(lo+3,Math.ceil(base*1.25))} €`}
 const WORDS={
-'en':[['База:','Base:'],['закрыто станций:','closed stations:'],['Панель маршрутов','Route panel'],['Маршрут от:','Route from:'],['От отеля','From hotel'],['От меня','From my location'],['Ближайшая открытая станция:','Nearest open station:'],['Нет открытых станций рядом — пользуйтесь наземным транспортом.','No open stations nearby. Use surface transport.'],['Сохранить и пересчитать','Save and recalculate'],['Сбросить','Reset'],['Статусы улиц и метро','Street and metro status'],['Маршруты и обходы пересчитываются сразу после сохранения.','Routes and detours recalculate after saving.'],['Есть проблемы','Issues detected'],['Путь идёт через перекрытую зону.','Route passes through a restricted area.'],['На пути возможны досмотры.','Security checks may be in place.'],['Пешком слишком далеко.','Too far to walk.'],['Метро не нужно или нет подходящей открытой станции — идите пешком.','Metro is unnecessary or no suitable station is open. Walk instead.'],['Дистанция по улицам карты:','Map street distance:'],['Время:','Time:'],['Около','About'],['Идите пешком до','Walk to'],['Закрыта','Closed'],['ОТКРЫТА','OPEN'],['мин','min'],['ост.','stops'],['Фотографии','Photos'],['Слайд-шоу','Slideshow'],['Не удалось загрузить. Проверьте подключение.','Could not load. Check your connection.'],['Изображения не найдены','No images found'],['Пешком','Walk'],['Такси','Taxi'],['Метро','Metro'],['Места','Places'],['Перекрытия','Closures'],['Статусы','Status'],['Нажмите на фото, чтобы открыть оригинал и сведения об авторе и лицензии (Wikimedia Commons).','Click the photo to open the original and view author
+'en':[['База:','Base:'],['закрыто станций:','closed stations:'],['Панель маршрутов','Route panel'],['Маршрут от:','Route from:'],['От отеля','From hotel'],['От меня','From my location'],['Ближайшая открытая станция:','Nearest open station:'],['Нет открытых станций рядом — пользуйтесь наземным транспортом.','No open stations nearby. Use surface transport.'],['Сохранить и пересчитать','Save and recalculate'],['Сбросить','Reset'],['Статусы улиц и метро','Street and metro status'],['Маршруты и обходы пересчитываются сразу после сохранения.','Routes and detours recalculate after saving.'],['Есть проблемы','Issues detected'],['Путь идёт через перекрытую зону.','Route passes through a restricted area.'],['На пути возможны досмотры.','Security checks may be in place.'],['Пешком слишком далеко.','Too far to walk.'],['Метро не нужно или нет подходящей открытой станции — идите пешком.','Metro is unnecessary or no suitable station is open. Walk instead.'],['Дистанция по улицам карты:','Map street distance:'],['Время:','Time:'],['Около','About'],['Идите пешком до','Walk to'],['Закрыта','Closed'],['ОТКРЫТА','OPEN'],['мин','min'],['ост.','stops'],['Фотографии','Photos'],['Слайд-шоу','Slideshow'],['Не удалось загрузить. Проверьте подключение.','Could not load. Check your connection.'],['Изображения не найдены','No images found'],['Пешком','Walk'],['Такси','Taxi'],['Метро','Metro'],['Места','Places'],['Перекрытия','Closures'],['Статусы','Status'],['Нажмите на фото, чтобы открыть оригинал и сведения об авторе и лицензии (Wikimedia Commons).','Click the photo to open the origina
